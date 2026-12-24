@@ -13,7 +13,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,san
 h1,h2,h3{font-family:Georgia,'Times New Roman',serif;font-weight:400;line-height:1.15;margin:0}
 .w{max-width:1040px;margin:auto;padding:0 20px}
 button,.btn{font:inherit;border:1px solid var(--accent);background:var(--accent);color:var(--on);border-radius:999px;padding:8px 18px;cursor:pointer;text-decoration:none;display:inline-block}
-button.q{background:none;color:var(--ink);border-color:var(--line)}
+button:disabled{opacity:.6;cursor:default}button.q{background:none;color:var(--ink);border-color:var(--line)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -40,18 +40,18 @@ button.q{background:none;color:var(--ink);border-color:var(--line)}
 <p data-t="a2">Hago arte con mis manos, y por este medio verás muchas piezas hechas con mi talento, usando gemas y diferentes piedras, ámbar y plata. Después de mucho trabajo, termino mi arte en una hermosa joya, especialmente para ti.</p></div></section>
 <style>.info{border-top:1px solid var(--line);padding:32px 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:24px}.info p{color:var(--muted);margin:8px 0 0}</style>
 <footer class="w info" style="border:0">
-<div><h2 data-t="s">Envíos y pagos</h2><p data-t="sp">Aceptamos tarjeta, transferencia SPEI y efectivo. Al confirmar tu pedido por WhatsApp, te enviamos un link de pago seguro de Clip. El costo y el tiempo de envío se confirman en el mismo chat.</p></div>
+<div><h2 data-t="s">Envíos y pagos</h2><p data-t="sp">Aceptamos tarjeta, transferencia SPEI y efectivo. Al confirmar tu pedido por WhatsApp, te enviamos por correo un link de pago seguro de Clip. El costo y el tiempo de envío se confirman en el mismo chat.</p></div>
 </footer>
 <style>dialog{border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);width:min(440px,92vw);padding:20px}dialog::backdrop{background:#0008}
 .row{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
 textarea{width:100%;height:130px;font:inherit;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px;margin:10px 0}</style>
 <dialog id="bag"><h2 data-t="bag">Bolsa</h2><div id="lines"></div>
 <style>#mail{margin-top:16px}#mail label{display:block;font-weight:600;margin-bottom:6px}#mail input{width:100%;font:inherit;padding:10px;background:var(--bg);color:var(--ink);border:1px solid var(--muted);border-radius:8px}#mail p{margin:6px 0 0;font-size:14px;color:var(--muted)}#mail #err{color:var(--bad);font-weight:600}</style>
-<div id="mail" hidden><label for="email" data-t="em">Tu correo electrónico</label><input id="email" type="email" autocomplete="email" required aria-describedby="emh err" placeholder="nombre@correo.com"><p id="emh" data-t="emh">Va incluido en tu mensaje de WhatsApp para dar seguimiento a tu pedido.</p><p id="err" role="alert"></p></div>
+<div id="mail" hidden><label for="email" data-t="em">Tu correo electrónico</label><input id="email" type="email" autocomplete="email" required aria-describedby="emh err" placeholder="nombre@correo.com"><p id="emh" data-t="emh">Aquí te enviaremos el link de pago. Revisa que esté bien escrito.</p><p id="err" role="alert"></p></div>
 <div id="order"></div><p><button class="q" id="close" data-t="close">Cerrar</button></p></dialog>
 <script>
 // ---- Editar aquí / edit here ----
-const WHATSAPP = ""; // e.g. "52" + 10 digits
+const WHATSAPP = "529676778386"; // 52 + 10 digits
 const CATEGORIES = [
  {id:"anillos",es:"Anillos",en:"Rings"},
  {id:"collares",es:"Collares",en:"Necklaces"},
@@ -61,6 +61,7 @@ const CATEGORIES = [
 // cat = a category id from the list above
 const PRODUCTS = [
  // photos = files in the fotos folder; price:0 shows "ask for the price"
+ // SOLD: add sold:true, after the price, e.g. price:2500,sold:true. Delete the line to remove the piece.
  {id:"anillo-1",cat:"anillos",photos:["1-1","1-2","1-3"],price:2500,es:["Anillo No. 1","Ámbar rojizo en plata, forma de gota redondeada."],en:["Ring No. 1","Reddish amber in silver, soft drop shape."]},
  {id:"anillo-2",cat:"anillos",photos:["2-1","2-2","2-3"],price:2000,es:["Anillo No. 2","Ámbar dorado en plata, forma redonda."],en:["Ring No. 2","Golden amber in silver, round shape."]},
  {id:"anillo-3",cat:"anillos",photos:["3-1","3-2"],price:3500,es:["Anillo No. 3","Ámbar oscuro en plata, óvalo grande con borde ondulado."],en:["Ring No. 3","Dark amber in silver, large oval with a scalloped edge."]},
@@ -77,16 +78,23 @@ const ART={a:'<circle cx="35" cy="30" r="4"/><circle cx="65" cy="30" r="4"/><pat
 c:'<path d="M18 18C22 62 40 68 50 68S78 62 82 18"/><path d="M50 68c-12 14-8 22 0 22s12-8 0-22z"/>',
 r:'<circle cx="50" cy="56" r="24"/><circle cx="50" cy="56" r="19" stroke-dasharray="5 3"/><path d="M42 30l8-10 8 10-8 6z"/>',
 p:'<circle cx="50" cy="50" r="30" stroke-width="9" stroke-linecap="round" stroke-dasharray="0 13.45"/>'};
-const EN={bag:"Bag",h:"Handmade jewelry from Mexico",p:"Pieces made one at a time. Choose yours and order on WhatsApp.",sample:"Page in progress: pieces marked Sample are not real.",a:"About me",a1:"Hello, I'm Alejandro. I was born in Mexico and have been a jeweler for 35 years.",a2:"I make art with my hands, and here you will see many pieces made with my talent, using gems and different stones, amber and silver. After much work, I finish my art as a beautiful piece of jewelry, especially for you.",s:"Shipping and payment",sp:"We accept cards, SPEI transfer and cash. Once we confirm your order on WhatsApp, we send you a secure Clip payment link. Shipping cost and time are confirmed in the same chat.",close:"Close",em:"Your email",emh:"It goes in your WhatsApp message so we can follow up on your order."};
+const EN={bag:"Bag",h:"Handmade jewelry from Mexico",p:"Pieces made one at a time. Choose yours and order on WhatsApp.",sample:"Page in progress: pieces marked Sample are not real.",a:"About me",a1:"Hello, I'm Alejandro. I was born in Mexico and have been a jeweler for 35 years.",a2:"I make art with my hands, and here you will see many pieces made with my talent, using gems and different stones, amber and silver. After much work, I finish my art as a beautiful piece of jewelry, especially for you.",s:"Shipping and payment",sp:"We accept cards, SPEI transfer and cash. Once we confirm your order on WhatsApp, we email you a secure Clip payment link. Shipping cost and time are confirmed in the same chat.",close:"Close",em:"Your email",emh:"We will send the payment link here. Please check the spelling."};
 const ES={};document.querySelectorAll('[data-t]').forEach(e=>ES[e.dataset.t]=e.textContent);
 let lang="es",bag={};try{bag=JSON.parse(localStorage.getItem('bag'))||{}}catch{}
 const $=i=>document.getElementById(i),money=v=>"$"+v.toLocaleString('es-MX')+" MXN",tx=(es,en)=>lang=="es"?es:en;
 const shown={},cost=v=>v?money(v):tx("Pregunta el precio","Ask for the price"),src=n=>`fotos/${n}.jpg`;
+const can=p=>p.photos&&!p.sold; // samples and sold pieces cannot be ordered
+function buy(p){
+ if(!p.photos)return`<strong>${tx("Próximamente","Coming soon")}</strong>`;
+ if(p.sold)return`<strong>${tx("Vendido","Sold")}</strong>`;
+ return`<strong>${cost(p.price)}</strong><button data-add="${p.id}" ${bag[p.id]?"disabled":""}>${bag[p.id]?tx("En tu bolsa","In your bag"):tx("Agregar","Add to bag")}</button>`;
+}
 function pic(p){
  if(!p.photos)return`<div class="ph"><svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="2.5" role="img" aria-label="${p[lang][0]}">${ART[p.art]}</svg><span class="tag">${tx("Ejemplo","Sample")}</span></div>`;
  const i=shown[p.id]||0;
- return`<div class="ph"><img src="${src(p.photos[i])}" alt="${p[lang][0]}: ${p[lang][1]}" width="1000" height="1000"></div><div class="th">${p.photos.map((n,k)=>`<button data-ph="${p.id}" data-k="${k}" aria-pressed="${k==i}" aria-label="${tx("Foto","Photo")} ${k+1}"><img src="${src(n)}" alt="" width="1000" height="1000"></button>`).join('')}</div>`;
+ return`<div class="ph"><img src="${src(p.photos[i])}" alt="${p[lang][0]}: ${p[lang][1]}" width="1000" height="1000">${p.sold?`<span class="tag">${tx("Vendido","Sold")}</span>`:""}</div><div class="th">${p.photos.map((n,k)=>`<button data-ph="${p.id}" data-k="${k}" aria-pressed="${k==i}" aria-label="${tx("Foto","Photo")} ${k+1}"><img src="${src(n)}" alt="" width="1000" height="1000"></button>`).join('')}</div>`;
 }
+for(const i in bag)bag[i]=1; // one of each: every piece is unique
 let orderText;
 // The WhatsApp link only opens once the email is valid
 function send(e){
@@ -100,8 +108,8 @@ function draw(){
  document.querySelectorAll('[data-t]').forEach(e=>e.textContent=(lang=="es"?ES:EN)[e.dataset.t]);
  const cats=CATEGORIES.filter(c=>PRODUCTS.some(p=>p.cat==c.id));
  $('nav').innerHTML=cats.map(c=>`<a href="#${c.id}">${c[lang]}</a>`).join('')+`<a href="#sobre-mi">${tx("Sobre mí","About me")}</a>`;
- $('grid').innerHTML=cats.map(c=>`<section class="cat" id="${c.id}"><h2>${c[lang]}</h2><div class="grid">${PRODUCTS.filter(p=>p.cat==c.id).map(p=>`<article class="item">${pic(p)}<div><h3>${p[lang][0]}</h3><p>${p[lang][1]}</p><strong>${cost(p.price)}</strong><button data-add="${p.id}">${tx("Agregar","Add to bag")}</button></div></article>`).join('')}</div></section>`).join('');
- const sel=PRODUCTS.filter(p=>bag[p.id]>0),total=sel.reduce((s,p)=>s+p.price*bag[p.id],0);
+ $('grid').innerHTML=cats.map(c=>`<section class="cat" id="${c.id}"><h2>${c[lang]}</h2><div class="grid">${PRODUCTS.filter(p=>p.cat==c.id).map(p=>`<article class="item">${pic(p)}<div><h3>${p[lang][0]}</h3><p>${p[lang][1]}</p>${buy(p)}</div></article>`).join('')}</div></section>`).join('');
+ const sel=PRODUCTS.filter(p=>can(p)&&bag[p.id]),total=sel.reduce((s,p)=>s+p.price*bag[p.id],0);
  const sum=sel.every(p=>p.price)?money(total):(total?money(total)+" + ":"")+tx("precio por confirmar","price to confirm");
  $('n').textContent=sel.reduce((s,p)=>s+bag[p.id],0);
  $('lines').innerHTML=sel.length?sel.map(p=>`<div class="row"><span>${bag[p.id]} × ${p[lang][0]}</span><span>${p.price?money(p.price*bag[p.id]):tx("Por confirmar","To confirm")} <button class="q" data-del="${p.id}" aria-label="${tx("Quitar uno","Remove one")}">−</button></span></div>`).join('')+`<div class="row"><strong>Total</strong><strong>${sum}</strong></div>`:`<p>${tx("Tu bolsa está vacía.","Your bag is empty.")}</p>`;
@@ -114,7 +122,7 @@ try{$('email').value=sessionStorage.getItem('email')||''}catch{}
 $('email').addEventListener('input',()=>{$('err').textContent='';$('email').removeAttribute('aria-invalid');try{sessionStorage.setItem('email',$('email').value)}catch{}});
 document.addEventListener('click',e=>{if(e.target.closest('#send'))return send(e);const b=e.target.closest('button');if(!b)return;const{add,del,ph,k}=b.dataset;
  if(ph){shown[ph]=+k;const p=PRODUCTS.find(p=>p.id==ph),c=b.closest('.item');c.querySelector('.ph img').src=src(p.photos[k]);c.querySelectorAll('.th button').forEach(t=>t.setAttribute('aria-pressed',t==b))}
- else if(add){bag[add]=(bag[add]||0)+1;draw()}else if(del){bag[del]--;draw()}
+ else if(add){bag[add]=1;draw()}else if(del){delete bag[del];draw()}
  else if(b.id=="open")$('bag').showModal();else if(b.id=="close")$('bag').close();else if(b.id=="lang"){lang=tx("en","es");draw()}});
 draw();
 </script>
