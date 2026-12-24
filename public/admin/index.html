@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Kutelan | Administrador</title>
+<link rel="stylesheet" href="/tienda.css">
+<style>
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin:28px 0 16px}
+.bar h1{font-size:30px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
+.login{max-width:400px;margin:48px auto}
+label,legend{display:block;font-weight:600;margin:0 0 6px;padding:0}
+input,select,textarea{width:100%;font:inherit;padding:10px;background:var(--bg);color:var(--ink);border:1px solid var(--muted);border-radius:8px;margin:0;min-height:46px}
+textarea{height:110px}
+.f{margin-bottom:18px;border:0;padding:0;min-width:0}.f small{display:block;color:var(--muted);margin-top:6px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.err{color:var(--bad);font-weight:600;margin:10px 0 0}.err:empty{display:none}
+button.bad{background:none;color:var(--bad);border-color:var(--bad)}
+button{min-height:44px}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.list{display:grid;gap:12px;padding:0 0 60px;margin:0;list-style:none}
+.li{display:grid;grid-template-columns:84px 1fr;gap:14px;align-items:start}
+.li img{width:84px;height:84px;object-fit:cover;border-radius:10px;display:block}
+.li h2{font-size:20px;overflow-wrap:anywhere}.li p{margin:4px 0 0;color:var(--muted)}
+.acts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.acts select{width:auto;min-height:44px;padding:8px 10px}
+.edit{display:grid;gap:24px;align-items:start;padding-bottom:60px}
+@media(min-width:860px){.edit{grid-template-columns:1fr 300px}.side{position:sticky;top:16px}.li{grid-template-columns:84px 1fr auto}.acts{grid-column:auto;max-width:480px;justify-content:flex-end}}
+.side>h2{font-size:20px;margin-bottom:10px}
+.ps{display:flex;flex-wrap:wrap;gap:12px;margin:0 0 12px}.ps:empty{display:none}
+.ps div{width:112px}.ps img{width:112px;height:112px;object-fit:cover;border-radius:10px;display:block;border:1px solid var(--line)}
+.ps button{width:100%;padding:4px;font-size:14px;margin-top:6px;border-radius:8px}.ps b{display:block;text-align:center;font-size:14px;padding:10px 0;margin-top:6px}
+.pick{display:block;border:2px dashed var(--muted);border-radius:12px;padding:20px;text-align:center;cursor:pointer;margin:0}
+.pick:focus-within{outline:3px solid var(--accent)}.pick input{position:absolute;opacity:0;width:1px;height:1px;min-height:0;padding:0}
+.save{display:flex;gap:10px;flex-wrap:wrap}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:999px;max-width:92vw}#toast:empty{display:none}
+#cats li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}#cats{list-style:none;padding:0;margin:12px 0}
+</style>
+</head>
+<body>
+<header><div class="w"><b>Kutelan</b><span><button class="q" id="lang" type="button">English</button> <button class="q" id="out" type="button" hidden>Salir</button></span></div></header>
+<main class="w" id="app"></main>
+<div id="toast" role="status"></div>
+<dialog id="dlg" aria-labelledby="dlgt"></dialog>
+<script src="/pieza.js"></script>
+<script>
+"use strict";
+const ST={Disponible:["Disponible","Available"],Apartado:["Apartado","Reserved"],Vendido:["Vendido","Sold"],Oculto:["Oculto","Hidden"]};
+const ERR={clave:["La clave no es correcta.","That password is not right."],espera:["Demasiados intentos. Espera 15 minutos.","Too many tries. Wait 15 minutes."],
+ sin_clave:["Falta crear la clave. En Cloudflare: Workers & Pages > kutelan > Settings > Variables and Secrets > Add. Tipo Secret, nombre ADMIN_PASSWORD, de 12 caracteres o más.","No password has been set yet. In Cloudflare: Workers & Pages > kutelan > Settings > Variables and Secrets > Add. Type Secret, name ADMIN_PASSWORD, 12 characters or more."],
+ sesion:["Tu sesión terminó. Entra otra vez.","You were signed out. Sign in again."],falta_titulo:["Escribe un título.","Enter a title."],precio:["Escribe el precio solo con números.","Enter the price in numbers only."],categoria:["Elige una categoría.","Choose a category."],
+ fotos:["Agrega al menos una foto (máximo 8).","Add at least one photo (8 at most)."],foto_grande:["Esa foto es demasiado grande.","That photo is too large."],foto_tipo:["Ese archivo no es una foto que podamos usar.","That file is not a photo we can use."],
+ foto_abrir:["No pudimos abrir esa foto. Prueba con una JPG o PNG.","We could not open that photo. Try a JPG or PNG."],falta_categoria:["Escribe el nombre de la categoría.","Enter the category name."],categoria_existe:["Esa categoría ya existe.","That category already exists."],categoria_reservada:["Usa otro nombre para la categoría.","Use another name for the category."],
+ categoria_en_uso:["Todavía tiene piezas. Cámbialas de categoría primero.","It still has pieces. Move them to another category first."],ultima_categoria:["Debe quedar al menos una categoría.","At least one category must remain."],no_existe:["Esa pieza ya no existe. Vuelve a cargar la página.","That piece no longer exists. Reload the page."],
+ red:["No hay conexión. Intenta otra vez.","No connection. Try again."],fallo:["Algo falló. Intenta otra vez.","Something went wrong. Try again."]};
+const why=e=>tx(...(ERR[e.message]||ERR.fallo));
+let cats=[],pieces=[],view="load",draft=null,dirty=false,busy=false,filter="",note;
+try{lang=localStorage.getItem("adminLang")=="en"?"en":"es"}catch{}
+
+async function call(method,path,body,raw){
+ let r;try{r=await fetch("/api/"+path,{method,body:raw?body:body&&JSON.stringify(body),headers:body&&!raw?{"Content-Type":"application/json"}:{}})}catch{throw Error("red")}
+ const d=await r.json().catch(()=>({}));
+ if(!r.ok){if(r.status==401&&d.error=="sesion"&&view!="load"&&view!="login"&&view!="edit"){view="login";draw()}throw Error(d.error||"fallo")}
+ return d;
+}
+function toast(t){$("toast").textContent=t;clearTimeout(note);note=setTimeout(()=>$("toast").textContent="",4000)}
+async function load(){const d=await call("GET","admin/piezas");cats=d.categories;pieces=d.pieces}
+
+/* ---------- Screens ---------- */
+function draw(){
+ document.documentElement.lang=lang;$("lang").textContent=tx("English","Español");$("out").textContent=tx("Salir","Sign out");$("out").hidden=view=="login"||view=="load";
+ $("app").innerHTML={load:()=>`<p>${tx("Cargando…","Loading…")}</p>`,login:loginView,list:listView,edit:editView}[view]();
+ if(view=="edit"){photosView();live()}
+}
+const loginView=()=>`<form class="box login" id="login"><h1 style="font-size:28px;margin-bottom:16px">${tx("Administrador","Admin")}</h1>
+<input type="text" name="username" value="kutelan" autocomplete="username" hidden>
+<div class="f"><label for="pw">${tx("Clave","Password")}</label><input id="pw" type="password" autocomplete="current-password" required></div>
+<button>${tx("Entrar","Sign in")}</button><p class="err" id="e" role="alert"></p></form>`;
+
+function listView(){
+ const n=s=>pieces.filter(p=>p.status==s).length,all=pieces.filter(p=>!filter||p.status==filter);
+ return`<div class="bar"><h1>${tx("Tus piezas","Your pieces")}</h1><span class="save"><button type="button" data-go="new">＋ ${tx("Agregar pieza","Add piece")}</button><button type="button" class="q" data-go="cats">${tx("Categorías","Categories")}</button><a class="btn" style="background:none;color:var(--ink);border-color:var(--line)" href="/" target="_blank">${tx("Ver sitio","View site")}</a></span></div>
+<div class="f" style="max-width:300px"><label for="filter">${tx("Mostrar","Show")}</label><select id="filter"><option value="">${tx("Todas","All")} (${pieces.length})</option>${Object.keys(ST).map(s=>`<option value="${s}" ${s==filter?"selected":""}>${tx(...ST[s])} (${n(s)})</option>`).join("")}</select></div>
+<ul class="list">${all.map(p=>`<li class="box li"><img src="${esc(p.photos[0])}" alt=""><div><h2>${esc(p.es[0])}</h2><p>${cost(p.price)} · ${esc(cats.find(c=>c.id==p.cat)?.[lang]||"")}${p.sold?` · ${tx("Vendida el","Sold")} ${new Date(p.sold).toLocaleDateString(tx("es-MX","en-US"),{day:"numeric",month:"short",year:"numeric"})}`:""}</p></div>
+<div class="acts"><select data-status="${p.id}" aria-label="${tx("Estado de","Status of")} ${esc(p.es[0])}">${Object.keys(ST).map(s=>`<option value="${s}" ${s==p.status?"selected":""}>${tx(...ST[s])}</option>`).join("")}</select>
+${p.status=="Vendido"?"":`<button type="button" data-sold="${p.id}">${tx("Marcar vendida","Mark as sold")}</button>`}<button type="button" class="q" data-edit="${p.id}">${tx("Editar","Edit")}</button><button type="button" class="q" data-see="${p.id}">${tx("Vista previa","Preview")}</button><button type="button" class="bad" data-del="${p.id}">${tx("Borrar","Delete")}</button></div></li>`).join("")||`<li>${pieces.length?tx("No hay piezas con ese estado.","No pieces with that status."):tx("Todavía no hay piezas. Agrega la primera.","No pieces yet. Add the first one.")}</li>`}</ul>`;
+}
+
+const catOptions=()=>`<option value="">${tx("Elige una","Choose one")}</option>${cats.map(c=>`<option value="${esc(c.id)}" ${c.id==draft.cat?"selected":""}>${esc(c[lang])}</option>`).join("")}<option value="+">＋ ${tx("Nueva categoría…","New category…")}</option>`;
+const editView=()=>`<div class="bar"><h1>${draft.id?tx("Editar pieza","Edit piece"):tx("Agregar pieza","Add piece")}</h1><button type="button" class="q" data-go="back">← ${tx("Volver","Back")}</button></div>
+<div class="edit"><form class="box" id="piece" novalidate>
+<fieldset class="f"><legend>${tx("Fotos","Photos")}</legend><div class="ps" id="ps"></div><label class="pick"><input id="files" type="file" accept="image/*" multiple>${tx("Subir fotos","Upload photos")}</label><small>${tx("Hasta 8. La primera es la principal.","Up to 8. The first one is the main photo.")}</small></fieldset>
+<div class="f"><label for="es">${tx("Título","Title")}</label><input id="es" maxlength="80" value="${esc(draft.es)}"></div>
+<div class="f"><label for="descr">${tx("Descripción","Description")}</label><textarea id="descr" maxlength="600">${esc(draft.descr)}</textarea></div>
+<div class="two"><div class="f"><label for="price">${tx("Precio (MXN)","Price (MXN)")}</label><input id="price" inputmode="numeric" value="${esc(draft.price)}" placeholder="2500"></div>
+<div class="f"><label for="status">${tx("Estado","Status")}</label><select id="status">${Object.keys(ST).map(s=>`<option value="${s}" ${s==draft.status?"selected":""}>${tx(...ST[s])}</option>`).join("")}</select></div></div>
+<div class="f"><label for="cat">${tx("Categoría","Category")}</label><select id="cat">${catOptions()}</select></div>
+<details class="f" ${draft.en||draft.descr_en?"open":""}><summary style="cursor:pointer;margin-bottom:12px">${tx("Texto en inglés (opcional)","English text (optional)")}</summary>
+<div class="f"><label for="en">${tx("Título en inglés","Title in English")}</label><input id="en" maxlength="80" value="${esc(draft.en)}"></div>
+<div class="f"><label for="descr_en">${tx("Descripción en inglés","Description in English")}</label><textarea id="descr_en" maxlength="600">${esc(draft.descr_en)}</textarea></div></details>
+<div class="save"><button id="save">${draft.id?tx("Guardar cambios","Save changes"):tx("Publicar","Publish")}</button><button type="button" class="q" data-go="preview">${tx("Vista previa","Preview")}</button></div><p class="err" id="e" role="alert"></p></form>
+<aside class="side"><h2>${tx("Así se verá","How it will look")}</h2><div id="live"></div></aside></div>`;
+
+const EMPTY="data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10" fill="#ded6ca"/></svg>');
+const parsePrice=t=>{t=String(t).replace(/mxn|pesos|[$\s]/gi,"");return/^\d{1,3}([.,]\d{3})+([.,]\d{1,2})?$/.test(t)?+t.replace(/[.,]\d{1,2}$/,"").replace(/[.,]/g,""):/^\d+([.,]\d{1,2})?$/.test(t)?Math.round(+t.replace(",",".")):NaN};
+const asPiece=d=>({id:"vista",status:d.status=="Oculto"?"Disponible":d.status,price:parsePrice(d.price)||0,photos:d.photos.length?d.photos.map(p=>p.url):[EMPTY],es:[d.es||tx("Título","Title"),d.descr],en:[d.en||d.es||"Title",d.descr_en||d.descr]});
+function live(){$("live").innerHTML=card(asPiece(draft))}
+function photosView(){$("ps").innerHTML=draft.photos.map((p,i)=>`<div><img src="${esc(p.url)}" alt="${tx("Foto","Photo")} ${i+1}">${i?`<button type="button" class="q" data-main="${i}">${tx("Hacer principal","Make main")}</button>`:`<b>${tx("Principal","Main")}</b>`}<button type="button" class="bad" data-off="${i}">${tx("Quitar","Remove")}</button></div>`).join("")}
+function open(p){
+ dropUrls();delete shown.vista;
+ draft=p?{id:p.id,es:p.es[0],descr:p.es[1],en:p.en[0],descr_en:p.en[1],price:p.price||"",status:p.status,cat:p.cat,photos:p.photos.map(url=>({url}))}:{es:"",descr:"",en:"",descr_en:"",price:"",status:"Disponible",cat:"",photos:[]};
+ dirty=false;view="edit";draw();scrollTo(0,0);
+}
+const dropUrls=()=>draft?.photos.forEach(p=>p.blob&&URL.revokeObjectURL(p.url));
+function back(){dropUrls();draft=null;dirty=false;view="list";draw();scrollTo(0,0)}
+
+/* ---------- Dialogs ---------- */
+const close=()=>$("dlg").close();
+function dialog(title,html){$("dlg").innerHTML=`<h2 id="dlgt">${title}</h2>${html}`;if(!$("dlg").open)$("dlg").showModal()}
+function ask(title,text,yes,action){dialog(title,`<p>${text}</p><div class="save"><button type="button" class="bad" id="yes">${yes}</button><button type="button" class="q" data-go="close">${tx("Cancelar","Cancel")}</button></div><p class="err" id="de" role="alert"></p>`);
+ $("yes").onclick=async()=>{$("yes").disabled=true;try{await action();close()}catch(e){if($("de"))$("de").textContent=why(e);if($("yes"))$("yes").disabled=false}}}
+const seePiece=p=>dialog(tx("Vista previa","Preview"),`<div style="margin:14px 0">${card(p)}</div><button type="button" class="q" data-go="close">${tx("Cerrar","Close")}</button>`);
+const catForm=()=>`<form id="newcat"><div class="f" style="margin-top:14px"><label for="ces">${tx("Nueva categoría","New category")}</label><input id="ces" maxlength="40" placeholder="${tx("Por ejemplo: Broches","For example: Broches")}"></div>
+<div class="f"><label for="cen">${tx("En inglés (opcional)","In English (optional)")}</label><input id="cen" maxlength="40" placeholder="Brooches"></div><div class="save"><button>${tx("Agregar","Add")}</button><button type="button" class="q" data-go="close">${tx("Cerrar","Close")}</button></div><p class="err" id="ce" role="alert"></p></form>`;
+const catsDialog=()=>dialog(tx("Categorías","Categories"),`<ul id="cats">${cats.map(c=>{const n=pieces.filter(p=>p.cat==c.id).length;return`<li><span>${esc(c[lang])} (${n})</span>${n?"":`<button type="button" class="bad" data-offcat="${esc(c.id)}">${tx("Borrar","Delete")}</button>`}</li>`}).join("")}</ul><p style="color:var(--muted)">${tx("Las categorías sin piezas no aparecen en el sitio.","Categories without pieces do not show on the site.")}</p>${catForm()}`);
+
+/* ---------- Photos ---------- */
+// Phone photos are shrunk here before upload. This also removes the location stored in them.
+async function shrink(file){
+ const url=URL.createObjectURL(file),img=new Image();
+ try{img.src=url;await img.decode()}catch{throw Error("foto_abrir")}finally{setTimeout(()=>URL.revokeObjectURL(url),1000)}
+ const k=Math.min(1,1600/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement("canvas");
+ c.width=Math.max(1,Math.round(img.naturalWidth*k));c.height=Math.max(1,Math.round(img.naturalHeight*k));
+ const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);g.drawImage(img,0,0,c.width,c.height);
+ const blob=await new Promise(r=>c.toBlob(r,"image/jpeg",.85));if(!blob)throw Error("foto_abrir");
+ return blob;
+}
+async function addFiles(files){
+ const d=draft;$("e").textContent="";
+ for(const f of files){
+  if(d.photos.length>=8){if(d==draft)$("e").textContent=why({message:"fotos"});break}
+  try{const blob=await shrink(f);if(d!=draft)return;d.photos.push({blob,url:URL.createObjectURL(blob)});dirty=true;photosView();live()}
+  catch(e){if(d==draft)$("e").textContent=`${f.name}: ${why(e)}`}
+ }
+}
+
+/* ---------- Saving ---------- */
+async function save(){
+ if(busy)return;const d=draft,err=$("e"),price=d.price===""?0:parsePrice(d.price);
+ const bad=!d.photos.length?["fotos","files"]:!d.es.trim()?["falta_titulo","es"]:!(price>=0)?["precio","price"]:!d.cat?["categoria","cat"]:null;
+ if(bad){err.textContent=why({message:bad[0]});$(bad[1]).focus();return}
+ busy=true;err.textContent="";const b=$("save"),t=b.textContent;b.disabled=true;
+ try{
+  for(const[i,p]of d.photos.entries())if(p.blob&&!p.saved){b.textContent=`${tx("Subiendo foto","Uploading photo")} ${i+1}/${d.photos.length}…`;p.saved=(await call("POST","admin/fotos",p.blob,true)).url}
+  b.textContent=tx("Guardando…","Saving…");
+  const body={es:d.es,descr:d.descr,en:d.en,descr_en:d.descr_en,price,status:d.status,cat:d.cat,photos:d.photos.map(p=>p.saved||p.url)};
+  await call(d.id?"PUT":"POST","admin/piezas"+(d.id?"/"+d.id:""),body);
+  dirty=false;await load().catch(()=>{});back();toast(d.id?tx("Cambios guardados.","Changes saved."):tx("Pieza publicada.","Piece published."));
+ }catch(e){
+  if(e.message=="sesion"){relogin();}
+  err.textContent=why(e);b.disabled=false;b.textContent=t;
+ }finally{busy=false}
+}
+// Sign in again without losing what was typed
+const relogin=()=>dialog(tx("Entra otra vez","Sign in again"),`<form id="login" style="margin-top:14px"><div class="f"><label for="pw">${tx("Clave","Password")}</label><input id="pw" type="password" autocomplete="current-password" required></div><button>${tx("Entrar","Sign in")}</button><p class="err" id="le" role="alert"></p></form>`);
+async function setStatus(id,status){
+ try{await call("PATCH","admin/piezas/"+id,{status});await load();toast(status=="Vendido"?tx("Vendida. En una semana pasa a Piezas vendidas.","Sold. In a week it moves to Sold pieces."):tx("Guardado: ","Saved: ")+tx(...ST[status]))}catch(e){toast(why(e))}
+ if(view=="list")draw();
+}
+
+/* ---------- Events ---------- */
+document.addEventListener("click",e=>{
+ const b=e.target.closest("button");if(!b||photoTap(b))return;const d=b.dataset,p=id=>pieces.find(x=>x.id==id);
+ if(b.id=="lang"){lang=tx("en","es");try{localStorage.setItem("adminLang",lang)}catch{}if($("dlg").open)close();if(!busy)draw()}
+ else if(b.id=="out")leave(async()=>{await call("POST","logout");back();view="login";draw()});
+ else if(d.go=="new")open();else if(d.go=="cats")catsDialog();else if(d.go=="close")close();
+ else if(d.go=="back"){if(!busy)leave(back)}
+ else if(d.go=="preview")seePiece(asPiece(draft));
+ else if(d.edit)open(p(d.edit));
+ else if(d.see)seePiece({...asPiece({...p(d.see),es:p(d.see).es[0],descr:p(d.see).es[1],en:p(d.see).en[0],descr_en:p(d.see).en[1],photos:p(d.see).photos.map(url=>({url}))})});
+ else if(d.sold){b.disabled=true;setStatus(d.sold,"Vendido")}
+ else if(d.del){const x=p(d.del);ask(tx("¿Borrar esta pieza?","Delete this piece?"),`${esc(x.es[0])}. ${tx("Se borra con sus fotos y no se puede recuperar. Si solo quieres quitarla del sitio, ponla en Oculto.","It is deleted with its photos and cannot be recovered. To only take it off the site, set it to Hidden.")}`,tx("Borrar","Delete"),async()=>{await call("DELETE","admin/piezas/"+x.id);await load();draw();toast(tx("Pieza borrada.","Piece deleted."))})}
+ else if(d.offcat)call("DELETE","admin/categorias/"+encodeURIComponent(d.offcat)).then(load).then(catsDialog).catch(e=>$("ce")&&($("ce").textContent=why(e)));
+ else if(busy)return;
+ else if(d.main){draft.photos.unshift(...draft.photos.splice(+d.main,1));shown.vista=0;dirty=true;photosView();live()}
+ else if(d.off){const[x]=draft.photos.splice(+d.off,1);if(x.blob)URL.revokeObjectURL(x.url);shown.vista=0;dirty=true;photosView();live()}
+});
+const leave=go=>dirty?ask(tx("¿Salir sin guardar?","Leave without saving?"),tx("Vas a perder los cambios de esta pieza.","You will lose the changes to this piece."),tx("Salir sin guardar","Leave"),async()=>go()):Promise.resolve(go()).catch(e=>toast(why(e)));
+document.addEventListener("input",e=>{const i=e.target.id;if(view=="edit"&&["es","descr","en","descr_en","price"].includes(i)){draft[i]=e.target.value;dirty=true;live()}});
+document.addEventListener("change",e=>{
+ const t=e.target;
+ if(t.id=="files"){const f=[...t.files];t.value="";if(!busy)addFiles(f)}
+ else if(t.id=="status"){draft.status=t.value;dirty=true;live()}
+ else if(t.id=="cat"){if(t.value=="+"){t.value=draft.cat;dialog(tx("Nueva categoría","New category"),catForm());$("ces").focus()}else{draft.cat=t.value;dirty=true}}
+ else if(t.id=="filter"){filter=t.value;draw();$("filter").focus()}
+ else if(t.dataset.status){t.disabled=true;setStatus(t.dataset.status,t.value)}
+});
+document.addEventListener("submit",async e=>{
+ e.preventDefault();const f=e.target;
+ if(f.id=="piece")return save();
+ const b=f.querySelector("button");b.disabled=true;
+ if(f.id=="login"){
+  const out=f.querySelector(".err");out.textContent="";
+  try{await call("POST","login",{password:f.querySelector("#pw").value});if(view=="edit"){close();$("e").textContent="";return}await load();view="list";draw()}
+  catch(x){out.textContent=why(x);b.disabled=false}
+ }
+ if(f.id=="newcat"){
+  try{const c=await call("POST","admin/categorias",{es:$("ces").value,en:$("cen").value});cats.push(c);
+   if(view=="edit"){draft.cat=c.id;dirty=true;$("cat").innerHTML=catOptions();close()}else catsDialog();toast(tx("Categoría agregada.","Category added."))}
+  catch(x){$("ce").textContent=why(x);b.disabled=false}
+ }
+});
+addEventListener("beforeunload",e=>{if(dirty)e.preventDefault()});
+draw();
+load().then(()=>{view="list";draw()}).catch(e=>{view="login";draw();if(e.message!="sesion")$("e").textContent=why(e)});
+</script>
+</body>
+</html>

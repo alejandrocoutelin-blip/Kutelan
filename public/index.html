@@ -5,162 +5,65 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kutelan | Joyería hecha a mano</title>
 <meta name="description" content="Kutelan: anillos y joyería de ámbar y plata hechos a mano en México por Alejandro, joyero desde hace 35 años.">
-<style>
-:root{--bg:#f6f3ee;--card:#fffdf9;--ink:#23201c;--muted:#716a61;--line:#ded6ca;--accent:#1f5c54;--on:#fff;--bad:#a3271b}
-@media (prefers-color-scheme:dark){:root{--bg:#171513;--card:#211e1b;--ink:#f1ece4;--muted:#aaa197;--line:#39342e;--accent:#7fc4b8;--on:#10201d;--bad:#ff9c8f}}
-*{box-sizing:border-box}[hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,sans-serif}
-h1,h2,h3{font-family:Georgia,'Times New Roman',serif;font-weight:400;line-height:1.15;margin:0}
-.w{max-width:1040px;margin:auto;padding:0 20px}
-button,.btn{font:inherit;border:1px solid var(--accent);background:var(--accent);color:var(--on);border-radius:999px;padding:8px 18px;cursor:pointer;text-decoration:none;display:inline-block}
-button:disabled{opacity:.6;cursor:default}button.q{background:none;color:var(--ink);border-color:var(--line)}
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-</style>
+<link rel="stylesheet" href="tienda.css">
 </head>
 <body>
-<style>header .w{display:flex;justify-content:space-between;align-items:center;padding-block:16px;gap:12px}header b{font:22px Georgia,serif}
-.hero{padding:48px 20px 40px}.hero h1{font-size:clamp(34px,7vw,60px);max-width:14ch}.hero p{color:var(--muted);max-width:46ch}
-.note{font-size:13px;color:var(--muted);border:1px dashed var(--line);padding:6px 10px;border-radius:8px;display:inline-block}</style>
+<p class="strip" data-t="free">Envío gratis en pedidos de más de $4,000 MXN ($200 USD)</p>
 <header><div class="w"><b>Kutelan</b><span><button class="q" id="lang">English</button> <button id="open"><span data-t="bag">Bolsa</span> (<span id="n">0</span>)</button></span></div></header>
-<style>nav{border-block:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:1}nav .w{display:flex;gap:4px 22px;flex-wrap:wrap;padding-block:10px}nav a{color:var(--ink);text-decoration:none;padding:4px 0}nav a:hover{color:var(--accent);text-decoration:underline}</style>
 <nav><div class="w" id="nav"></div></nav>
-<section class="hero w"><h1 data-t="h">Joyería hecha a mano en México</h1><p data-t="p">Piezas elaboradas una por una. Elige las tuyas y haz tu pedido por WhatsApp.</p><span class="note" data-t="sample">Página en preparación: las piezas marcadas "Ejemplo" no son reales.</span></section>
-<style>.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:20px;padding-bottom:48px}
-.item{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
-.item svg{width:100%;aspect-ratio:1;background:color-mix(in srgb,var(--accent) 10%,var(--card));color:var(--accent)}
-.item img,.item svg{display:block;width:100%;height:auto}.item img{aspect-ratio:1;object-fit:cover}.item>.ph{padding:0;position:relative;display:block}
-.tag{position:absolute;top:10px;left:10px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:13px}
-.item>.th{display:flex;gap:8px;padding:10px 14px 0}.th button{padding:0;width:52px;border:2px solid var(--line);border-radius:8px;overflow:hidden;background:none}.th button[aria-pressed=true]{border-color:var(--accent)}
-.item>div:last-child{padding:14px;display:grid;gap:8px;flex:1;grid-template-rows:auto 1fr}.item h3{font-size:21px}.item p{margin:0;color:var(--muted)}</style>
-<style>.cat,.about{scroll-margin-top:70px}.cat h2{font-size:32px;margin-bottom:16px}
-.about{background:var(--card);border-block:1px solid var(--line);padding:48px 0}.about h2{font-size:32px}.about p{font:clamp(18px,2.4vw,22px)/1.6 Georgia,serif;max-width:58ch;margin:16px 0 0}</style>
+<section class="hero w"><h1 data-t="h">Joyería hecha a mano en México</h1><p data-t="p">Piezas elaboradas una por una. Elige las tuyas y haz tu pedido por WhatsApp.</p></section>
 <main class="w" id="grid"></main>
 <section class="about" id="sobre-mi"><div class="w"><h2 data-t="a">Sobre mí</h2>
 <p data-t="a1">Hola, soy Alejandro. Nací en México y soy joyero desde hace 35 años.</p>
 <p data-t="a2">Hago arte con mis manos, y por este medio verás muchas piezas hechas con mi talento, usando gemas y diferentes piedras, ámbar y plata. Después de mucho trabajo, termino mi arte en una hermosa joya, especialmente para ti.</p></div></section>
-<style>.info{border-top:1px solid var(--line);padding:32px 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:24px}.info p{color:var(--muted);margin:8px 0 0}</style>
 <footer class="w info" style="border:0">
-<div><h2 data-t="s">Envíos y pagos</h2><p data-t="sp">Aceptamos tarjeta, transferencia SPEI y efectivo. Al confirmar tu pedido por WhatsApp, te enviamos por correo un link de pago seguro de Clip. El costo y el tiempo de envío se confirman en el mismo chat.</p></div>
+<div><h2 data-t="s">Envíos y pagos</h2><p data-t="sp">Aceptamos tarjeta, transferencia SPEI y efectivo. Al confirmar tu pedido por WhatsApp, te enviamos por correo un link de pago seguro de Clip. El envío es gratis en pedidos de más de $4,000 MXN ($200 USD). En los demás, el costo se confirma en el mismo chat, igual que el tiempo de entrega.</p></div>
 </footer>
-<style>dialog{border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);width:min(440px,92vw);padding:20px}dialog::backdrop{background:#0008}
-.row{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
-textarea{width:100%;height:130px;font:inherit;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px;margin:10px 0}</style>
 <dialog id="bag"><h2 data-t="bag">Bolsa</h2><div id="lines"></div>
-<style>#mail{margin-top:16px}#mail label{display:block;font-weight:600;margin-bottom:6px}#mail input{width:100%;font:inherit;padding:10px;background:var(--bg);color:var(--ink);border:1px solid var(--muted);border-radius:8px}#mail p{margin:6px 0 0;font-size:14px;color:var(--muted)}#mail #err{color:var(--bad);font-weight:600}</style>
 <div id="mail" hidden><label for="email" data-t="em">Tu correo electrónico</label><input id="email" type="email" autocomplete="email" required aria-describedby="emh err" placeholder="nombre@correo.com"><p id="emh" data-t="emh">Aquí te enviaremos el link de pago. Revisa que esté bien escrito.</p><p id="err" role="alert"></p></div>
 <div id="order"></div><p><button class="q" id="close" data-t="close">Cerrar</button></p></dialog>
+<script src="pieza.js"></script>
 <script>
-// ---- Editar aquí / edit here ----
-const WHATSAPP = "529676778386"; // 52 + 10 digits
-// Google Sheet inventory: the long code in the sheet's link, between /d/ and /edit.
-// While this is empty, or if the sheet cannot be read, the PRODUCTS list below is used.
-const SHEET_ID = "1Z_nqdUXxuzTHi_zVE6vibVQrNNzD8H-EhS2Wwng2Sy0";
-const CATEGORIES = [
- {id:"anillos",es:"Anillos",en:"Rings"},
- {id:"collares",es:"Collares",en:"Necklaces"},
- {id:"pulseras",es:"Pulseras",en:"Bracelets"}
-];
-// cat = a category id from the list above
-let PRODUCTS = [
- // photos = files in the fotos folder; price:0 shows "ask for the price"
- // Without the sheet, mark a sale with status:"Vendido", (sold) or status:"Archivo", (sold section) after the price.
- {id:"anillo-1",cat:"anillos",photos:["1-1","1-2","1-3"],price:2500,es:["Anillo No. 1","Ámbar rojizo en plata, forma de gota redondeada."],en:["Ring No. 1","Reddish amber in silver, soft drop shape."]},
- {id:"anillo-2",cat:"anillos",photos:["2-1","2-2","2-3"],price:2000,es:["Anillo No. 2","Ámbar dorado en plata, forma redonda."],en:["Ring No. 2","Golden amber in silver, round shape."]},
- {id:"anillo-3",cat:"anillos",photos:["3-1","3-2"],price:3500,es:["Anillo No. 3","Ámbar oscuro en plata, óvalo grande con borde ondulado."],en:["Ring No. 3","Dark amber in silver, large oval with a scalloped edge."]},
- {id:"anillo-4",cat:"anillos",photos:["4-1","4-2","4-3"],price:1800,es:["Anillo No. 4","Ámbar miel en plata, forma de abanico."],en:["Ring No. 4","Honey amber in silver, fan shape."]},
- {id:"collar",cat:"collares",art:"c",price:780,es:["Collar Gota","Cadena fina con un dije."],en:["Drop necklace","Fine chain with one pendant."]},
- {id:"collar-ambar",cat:"collares",art:"c",price:950,es:["Collar Ámbar","Dije de ámbar en plata."],en:["Amber necklace","Amber pendant set in silver."]},
- {id:"pulsera",cat:"pulseras",art:"p",price:520,es:["Pulsera Cuentas","Cuentas enhebradas a mano."],en:["Bead bracelet","Hand-strung beads."]},
- {id:"pulsera-ambar",cat:"pulseras",art:"p",price:720,es:["Pulsera Ámbar","Cuentas de ámbar y plata."],en:["Amber bracelet","Amber and silver beads."]}
-];
-// ---------------------------------
-const ART={a:'<circle cx="35" cy="30" r="4"/><circle cx="65" cy="30" r="4"/><path d="M35 34v12M65 34v12"/><circle cx="35" cy="58" r="12"/><circle cx="65" cy="58" r="12"/>',
-c:'<path d="M18 18C22 62 40 68 50 68S78 62 82 18"/><path d="M50 68c-12 14-8 22 0 22s12-8 0-22z"/>',
-r:'<circle cx="50" cy="56" r="24"/><circle cx="50" cy="56" r="19" stroke-dasharray="5 3"/><path d="M42 30l8-10 8 10-8 6z"/>',
-p:'<circle cx="50" cy="50" r="30" stroke-width="9" stroke-linecap="round" stroke-dasharray="0 13.45"/>'};
-const EN={bag:"Bag",h:"Handmade jewelry from Mexico",p:"Pieces made one at a time. Choose yours and order on WhatsApp.",sample:"Page in progress: pieces marked Sample are not real.",a:"About me",a1:"Hello, I'm Alejandro. I was born in Mexico and have been a jeweler for 35 years.",a2:"I make art with my hands, and here you will see many pieces made with my talent, using gems and different stones, amber and silver. After much work, I finish my art as a beautiful piece of jewelry, especially for you.",s:"Shipping and payment",sp:"We accept cards, SPEI transfer and cash. Once we confirm your order on WhatsApp, we email you a secure Clip payment link. Shipping cost and time are confirmed in the same chat.",close:"Close",em:"Your email",emh:"We will send the payment link here. Please check the spelling."};
+// Listings are managed at /admin. Shop settings are in pieza.js.
+const DEMO=null; // only the Claude preview fills this in
+let CATEGORIES=[],PRODUCTS=[],failed=false,orderText;
+const EN={bag:"Bag",h:"Handmade jewelry from Mexico",p:"Pieces made one at a time. Choose yours and order on WhatsApp.",free:"Free shipping on orders over $4,000 MXN ($200 USD)",a:"About me",a1:"Hello, I'm Alejandro. I was born in Mexico and have been a jeweler for 35 years.",a2:"I make art with my hands, and here you will see many pieces made with my talent, using gems and different stones, amber and silver. After much work, I finish my art as a beautiful piece of jewelry, especially for you.",s:"Shipping and payment",sp:"We accept cards, SPEI transfer and cash. Once we confirm your order on WhatsApp, we email you a secure Clip payment link. Shipping is free on orders over $4,000 MXN ($200 USD). For other orders we confirm the cost in the same chat, along with the delivery time.",close:"Close",em:"Your email",emh:"We will send the payment link here. Please check the spelling."};
 const ES={};document.querySelectorAll('[data-t]').forEach(e=>ES[e.dataset.t]=e.textContent);
-let lang="es",bag={};try{bag=JSON.parse(localStorage.getItem('bag'))||{}}catch{}
-const $=i=>document.getElementById(i),money=v=>"$"+v.toLocaleString('es-MX')+" MXN",tx=(es,en)=>lang=="es"?es:en;
-const shown={},cost=v=>v?money(v):tx("Pregunta el precio","Ask for the price"),src=n=>/^https:/.test(n)?n:`fotos/${n}.jpg`;
-const st=p=>p.status||"Disponible",can=p=>p.photos&&st(p)=="Disponible"; // only available pieces can be ordered
-const label=p=>st(p)=="Apartado"?tx("Apartado","Reserved"):tx("Vendido","Sold");
-function buy(p){
- if(!p.photos)return`<strong>${tx("Próximamente","Coming soon")}</strong>`;
- if(!can(p))return`<strong>${label(p)}</strong>`;
- return`<strong>${cost(p.price)}</strong><button data-add="${p.id}" ${bag[p.id]?"disabled":""}>${bag[p.id]?tx("En tu bolsa","In your bag"):tx("Agregar","Add to bag")}</button>`;
-}
-function pic(p){
- if(!p.photos)return`<div class="ph"><svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="2.5" role="img" aria-label="${p[lang][0]}">${ART[p.art]}</svg><span class="tag">${tx("Ejemplo","Sample")}</span></div>`;
- const i=shown[p.id]||0;
- return`<div class="ph"><img src="${src(p.photos[i])}" alt="${p[lang][0]}: ${p[lang][1]}" width="1000" height="1000">${can(p)?"":`<span class="tag">${label(p)}</span>`}</div><div class="th">${p.photos.map((n,k)=>`<button data-ph="${p.id}" data-k="${k}" aria-pressed="${k==i}" aria-label="${tx("Foto","Photo")} ${k+1}"><img src="${src(n)}" alt="" width="1000" height="1000"></button>`).join('')}</div>`;
-}
-for(const i in bag)bag[i]=1; // one of each: every piece is unique
-let orderText;
+let bag={};try{for(const i in JSON.parse(localStorage.getItem('bag'))||{})bag[i]=1}catch{} // one of each: every piece is unique
 // The WhatsApp link only opens once the email is valid
 function send(e){
  const m=$('email');
  if(!m.value.trim()||!m.validity.valid){e.preventDefault();m.setAttribute('aria-invalid','true');$('err').textContent=tx("Escribe un correo válido para continuar.","Enter a valid email to continue.");m.focus();return}
- if(!WHATSAPP){e.preventDefault();$('preview').hidden=false;$('preview').querySelector('textarea').value=orderText();return}
  $('send').href=`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(orderText())}`;
 }
 function draw(){
  document.documentElement.lang=lang;$('lang').textContent=tx("English","Español");
  document.querySelectorAll('[data-t]').forEach(e=>e.textContent=(lang=="es"?ES:EN)[e.dataset.t]);
- const cats=CATEGORIES.filter(c=>PRODUCTS.some(p=>p.cat==c.id&&st(p)!="Archivo")),old=PRODUCTS.filter(p=>st(p)=="Archivo");
- const card=p=>`<article class="item">${pic(p)}<div><h3>${p[lang][0]}</h3><p>${p[lang][1]}</p>${buy(p)}</div></article>`,sect=(id,name,list)=>`<section class="cat" id="${id}"><h2>${name}</h2><div class="grid">${list.map(card).join('')}</div></section>`;
- $('nav').innerHTML=cats.map(c=>`<a href="#${c.id}">${c[lang]}</a>`).join('')+`<a href="#sobre-mi">${tx("Sobre mí","About me")}</a>`;
- $('grid').innerHTML=cats.map(c=>sect(c.id,c[lang],PRODUCTS.filter(p=>p.cat==c.id&&st(p)!="Archivo"))).join('')+(old.length?sect("vendidas",tx("Piezas vendidas","Sold pieces"),old):'');
- const sel=PRODUCTS.filter(p=>can(p)&&bag[p.id]),total=sel.reduce((s,p)=>s+p.price*bag[p.id],0);
+ const live=PRODUCTS.filter(p=>p.status!="Archivo"),old=PRODUCTS.filter(p=>p.status=="Archivo"),cats=CATEGORIES.filter(c=>live.some(p=>p.cat==c.id)); // empty sections never show
+ const sect=(id,name,list)=>`<section class="cat" id="${esc(id)}"><h2>${esc(name)}</h2><div class="grid">${list.map(p=>card(p,bag)).join('')}</div></section>`;
+ $('nav').innerHTML=cats.map(c=>`<a href="#${esc(c.id)}">${esc(c[lang])}</a>`).join('')+`<a href="#sobre-mi">${tx("Sobre mí","About me")}</a>`;
+ $('grid').innerHTML=failed?`<p>${tx("No pudimos cargar las piezas.","We could not load the pieces.")} <a href="https://wa.me/${WHATSAPP}">${tx("Escríbenos por WhatsApp","Message us on WhatsApp")}</a></p>`:cats.map(c=>sect(c.id,c[lang],live.filter(p=>p.cat==c.id))).join('')+(old.length?sect("vendidas",tx("Piezas vendidas","Sold pieces"),old):'');
+ const sel=PRODUCTS.filter(p=>can(p)&&bag[p.id]),total=sel.reduce((s,p)=>s+p.price,0),free=total>FREE_SHIPPING;
  const sum=sel.every(p=>p.price)?money(total):(total?money(total)+" + ":"")+tx("precio por confirmar","price to confirm");
- $('n').textContent=sel.reduce((s,p)=>s+bag[p.id],0);
- $('lines').innerHTML=sel.length?sel.map(p=>`<div class="row"><span>${bag[p.id]} × ${p[lang][0]}</span><span>${p.price?money(p.price*bag[p.id]):tx("Por confirmar","To confirm")} <button class="q" data-del="${p.id}" aria-label="${tx("Quitar uno","Remove one")}">−</button></span></div>`).join('')+`<div class="row"><strong>Total</strong><strong>${sum}</strong></div>`:`<p>${tx("Tu bolsa está vacía.","Your bag is empty.")}</p>`;
+ $('n').textContent=sel.length;
+ $('lines').innerHTML=sel.length?sel.map(p=>`<div class="row"><span>${esc(p[lang][0])}</span><span>${p.price?money(p.price):tx("Por confirmar","To confirm")} <button class="q" data-del="${esc(p.id)}" aria-label="${tx("Quitar","Remove")} ${esc(p[lang][0])}">−</button></span></div>`).join('')+`<div class="row"><strong>Total</strong><strong>${sum}</strong></div><p class="free">${free?tx("Tu pedido tiene envío gratis.","Your order ships free."):tx("Envío gratis en pedidos de más de ","Free shipping on orders over ")+money(FREE_SHIPPING)+"."}</p>`:`<p>${tx("Tu bolsa está vacía.","Your bag is empty.")}</p>`;
  $('mail').hidden=!sel.length;$('err').textContent='';
- orderText=()=>tx("Hola, quiero pedir:","Hi, I would like to order:")+"\n"+sel.map(p=>`- ${bag[p.id]} × ${p[lang][0]}`).join('\n')+`\nTotal: ${sum}\n${tx("Mi correo","My email")}: ${$('email').value.trim()}`;
- $('order').innerHTML=!sel.length?'':`<p><a class="btn" id="send" target="_blank" rel="noopener" href="https://wa.me/${WHATSAPP}">${tx("Pedir por WhatsApp","Order on WhatsApp")}</a></p>`+(WHATSAPP?'':`<div id="preview" hidden><p class="note">${tx("Falta el número de WhatsApp. Este sería el mensaje:","WhatsApp number not set yet. This is the message:")}</p><textarea readonly aria-label="${tx("Mensaje","Message")}"></textarea></div>`);
+ orderText=()=>tx("Hola, quiero pedir:","Hi, I would like to order:")+"\n"+sel.map(p=>`- 1 × ${p[lang][0]}`).join('\n')+`\nTotal: ${sum}\n${free?tx("Envío: gratis","Shipping: free")+"\n":""}${tx("Mi correo","My email")}: ${$('email').value.trim()}`;
+ $('order').innerHTML=!sel.length?'':`<p><a class="btn" id="send" target="_blank" rel="noopener" href="https://wa.me/${WHATSAPP}">${tx("Pedir por WhatsApp","Order on WhatsApp")}</a></p>`;
  try{localStorage.setItem('bag',JSON.stringify(bag))}catch{}
 }
 try{$('email').value=sessionStorage.getItem('email')||''}catch{}
 $('email').addEventListener('input',()=>{$('err').textContent='';$('email').removeAttribute('aria-invalid');try{sessionStorage.setItem('email',$('email').value)}catch{}});
-document.addEventListener('click',e=>{if(e.target.closest('#send'))return send(e);const b=e.target.closest('button');if(!b)return;const{add,del,ph,k}=b.dataset;
- if(ph){shown[ph]=+k;const p=PRODUCTS.find(p=>p.id==ph),c=b.closest('.item');c.querySelector('.ph img').src=src(p.photos[k]);c.querySelectorAll('.th button').forEach(t=>t.setAttribute('aria-pressed',t==b))}
- else if(add){bag[add]=1;draw()}else if(del){delete bag[del];draw()}
+document.addEventListener('click',e=>{if(e.target.closest('#send'))return send(e);const b=e.target.closest('button');if(!b||photoTap(b))return;const{add,del}=b.dataset;
+ if(add){bag[add]=1;draw()}else if(del){delete bag[del];draw()}
  else if(b.id=="open")$('bag').showModal();else if(b.id=="close")$('bag').close();else if(b.id=="lang"){lang=tx("en","es");draw()}});
-// ---- Inventario en Google Sheets ----
-function csv(t){
- const rows=[[]];let c='',q=false;
- for(let i=0;i<t.length;i++){const x=t[i];
-  if(q){if(x=='"'){if(t[i+1]=='"'){c+=x;i++}else q=false}else c+=x}
-  else if(x=='"')q=true;
-  else if(x==','){rows.at(-1).push(c);c=''}
-  else if(x=='\n'){rows.at(-1).push(c);c='';rows.push([])}
-  else if(x!='\r')c+=x}
- rows.at(-1).push(c);return rows;
-}
-const safe=t=>(t||'').trim().replace(/[<>"`]/g,''); // plain text only
-// A photo is a file name in fotos (1-1) or a Google Drive link that anyone can view
-function photo(n){const id=/^https:\/\/drive\.google\.com\/.*?(?:\/d\/|[?&]id=)([\w-]{20,})/.exec(n);return id?`https://drive.google.com/thumbnail?id=${id[1]}&sz=w1000`:/^[\w-]+$/.test(n)?n:''}
-function fromSheet(text){
- const list=[];
- for(const x of csv(text).slice(1)){
-  const cat=CATEGORIES.find(c=>c.es.toLowerCase()==(x[4]||'').trim().toLowerCase()),status=(x[10]||'').trim();
-  const photos=(x[6]||'').split(/[\s,]+/).map(photo).filter(Boolean),name=safe(x[0]);
-  if(!cat||!name||!photos.length||!["Disponible","Apartado","Vendido","Archivo"].includes(status))continue;
-  list.push({id:(x[9]||x[0]).trim().replace(/[^\w-]/g,'-'),cat:cat.id,photos,price:+(x[3]||'').replace(/[^\d.]/g,'')||0,status,es:[name,safe(x[5])],en:[safe(x[7])||name,safe(x[8])||safe(x[5])]});
- }
- return list;
-}
-async function start(){
- if(SHEET_ID)try{
-  const r=await fetch(`https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&headers=1&sheet=Inventario&range=A1:K201`,{signal:AbortSignal.timeout(5000),cache:"no-store"});
-  const t=r.ok?await r.text():'';
-  if(!/^"?Nombre"?,"?Estado/.test(t))throw Error("unexpected sheet");
-  const list=fromSheet(t);
-  PRODUCTS=[...list,...PRODUCTS.filter(p=>!p.photos&&!list.some(q=>q.cat==p.cat))];
- }catch(e){console.warn("Inventory sheet not loaded, using the built-in list:",e)}
- draw();
-}
-start();
+(async()=>{
+ try{
+  const d=DEMO||await fetch("/api/piezas",{signal:AbortSignal.timeout(15000)}).then(r=>{if(!r.ok)throw Error(r.status);return r.json()});
+  CATEGORIES=d.categories;PRODUCTS=d.pieces;
+ }catch(e){console.error(e);failed=true}
+ draw();if(location.hash)try{$(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView()}catch{}
+})();
 </script>
 </body>
 </html>

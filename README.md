@@ -1,10 +1,10 @@
 # Kutelan
 
-Sitio web de joyería. Cloudflare publica la carpeta `public` cada vez que cambia este repositorio.
-(Website files. Cloudflare publishes the `public` folder whenever this repository changes.)
+Sitio de joyería y su administrador. Cloudflare publica cada cambio de este repositorio.
+(Jewelry shop and its admin page. Cloudflare publishes every change to this repository.)
 
-- Productos, precios y WhatsApp / products, prices and WhatsApp: `public/index.html`, sección "Editar aquí"
-- Fotos / photos: `public/fotos`
-
-- Inventario / inventory: hoja de Google "Kutelan Inventario"
-- Bot de Telegram / Telegram bot: `bot/Code.gs` (copia del script que vive en la hoja; las claves no van aquí / copy of the script inside the sheet, keys never go here)
+- **Agregar, editar o vender piezas / manage listings:** https://kutelan.com/admin
+- **Clave del administrador / admin password:** Cloudflare > Workers & Pages > kutelan > Settings > Variables and Secrets > `ADMIN_PASSWORD` (tipo Secret, 12+ caracteres). Cambiarla cierra todas las sesiones. / Changing it signs everyone out. Never put it in this repository.
+- WhatsApp y envío gratis / WhatsApp number and free shipping amount: `public/pieza.js`
+- Textos del sitio / site text: `public/index.html`
+- Servidor / server: `src/worker.js`. Las piezas y fotos se guardan en Cloudflare, no aquí. / Listings and photos are stored in Cloudflare, not here.

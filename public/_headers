@@ -1,0 +1,4 @@
+/admin/*
+  X-Robots-Tag: noindex
+  X-Frame-Options: DENY
+  Referrer-Policy: same-origin
