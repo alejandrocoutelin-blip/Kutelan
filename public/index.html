@@ -28,7 +28,7 @@ button:disabled{opacity:.6;cursor:default}button.q{background:none;color:var(--i
 <style>.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:20px;padding-bottom:48px}
 .item{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
 .item svg{width:100%;aspect-ratio:1;background:color-mix(in srgb,var(--accent) 10%,var(--card));color:var(--accent)}
-.item img,.item svg{display:block;width:100%;height:auto}.item>.ph{padding:0;position:relative;display:block}
+.item img,.item svg{display:block;width:100%;height:auto}.item img{aspect-ratio:1;object-fit:cover}.item>.ph{padding:0;position:relative;display:block}
 .tag{position:absolute;top:10px;left:10px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:13px}
 .item>.th{display:flex;gap:8px;padding:10px 14px 0}.th button{padding:0;width:52px;border:2px solid var(--line);border-radius:8px;overflow:hidden;background:none}.th button[aria-pressed=true]{border-color:var(--accent)}
 .item>div:last-child{padding:14px;display:grid;gap:8px;flex:1;grid-template-rows:auto 1fr}.item h3{font-size:21px}.item p{margin:0;color:var(--muted)}</style>
@@ -54,7 +54,7 @@ textarea{width:100%;height:130px;font:inherit;background:var(--bg);color:var(--i
 const WHATSAPP = "529676778386"; // 52 + 10 digits
 // Google Sheet inventory: the long code in the sheet's link, between /d/ and /edit.
 // While this is empty, or if the sheet cannot be read, the PRODUCTS list below is used.
-const SHEET_ID = "";
+const SHEET_ID = "1Z_nqdUXxuzTHi_zVE6vibVQrNNzD8H-EhS2Wwng2Sy0";
 const CATEGORIES = [
  {id:"anillos",es:"Anillos",en:"Rings"},
  {id:"collares",es:"Collares",en:"Necklaces"},
@@ -85,7 +85,7 @@ const EN={bag:"Bag",h:"Handmade jewelry from Mexico",p:"Pieces made one at a tim
 const ES={};document.querySelectorAll('[data-t]').forEach(e=>ES[e.dataset.t]=e.textContent);
 let lang="es",bag={};try{bag=JSON.parse(localStorage.getItem('bag'))||{}}catch{}
 const $=i=>document.getElementById(i),money=v=>"$"+v.toLocaleString('es-MX')+" MXN",tx=(es,en)=>lang=="es"?es:en;
-const shown={},cost=v=>v?money(v):tx("Pregunta el precio","Ask for the price"),src=n=>`fotos/${n}.jpg`;
+const shown={},cost=v=>v?money(v):tx("Pregunta el precio","Ask for the price"),src=n=>/^https:/.test(n)?n:`fotos/${n}.jpg`;
 const st=p=>p.status||"Disponible",can=p=>p.photos&&st(p)=="Disponible"; // only available pieces can be ordered
 const label=p=>st(p)=="Apartado"?tx("Apartado","Reserved"):tx("Vendido","Sold");
 function buy(p){
@@ -141,13 +141,15 @@ function csv(t){
  rows.at(-1).push(c);return rows;
 }
 const safe=t=>(t||'').trim().replace(/[<>"`]/g,''); // plain text only
+// A photo is a file name in fotos (1-1) or a Google Drive link that anyone can view
+function photo(n){const id=/^https:\/\/drive\.google\.com\/.*?(?:\/d\/|[?&]id=)([\w-]{20,})/.exec(n);return id?`https://drive.google.com/thumbnail?id=${id[1]}&sz=w1000`:/^[\w-]+$/.test(n)?n:''}
 function fromSheet(text){
  const list=[];
  for(const x of csv(text).slice(1)){
-  const cat=CATEGORIES.find(c=>c.es.toLowerCase()==(x[1]||'').trim().toLowerCase()),status=(x[10]||'').trim();
-  const photos=(x[7]||'').split(',').map(n=>n.trim()).filter(n=>/^[\w-]+$/.test(n)),name=safe(x[2]);
+  const cat=CATEGORIES.find(c=>c.es.toLowerCase()==(x[4]||'').trim().toLowerCase()),status=(x[10]||'').trim();
+  const photos=(x[6]||'').split(/[\s,]+/).map(photo).filter(Boolean),name=safe(x[0]);
   if(!cat||!name||!photos.length||!["Disponible","Apartado","Vendido","Archivo"].includes(status))continue;
-  list.push({id:(x[0]||x[2]).trim().replace(/[^\w-]/g,'-'),cat:cat.id,photos,price:+(x[4]||'').replace(/[^\d.]/g,'')||0,status,es:[name,safe(x[3])],en:[safe(x[8])||name,safe(x[9])||safe(x[3])]});
+  list.push({id:(x[9]||x[0]).trim().replace(/[^\w-]/g,'-'),cat:cat.id,photos,price:+(x[3]||'').replace(/[^\d.]/g,'')||0,status,es:[name,safe(x[5])],en:[safe(x[7])||name,safe(x[8])||safe(x[5])]});
  }
  return list;
 }
@@ -155,7 +157,7 @@ async function start(){
  if(SHEET_ID)try{
   const r=await fetch(`https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&headers=1&sheet=Inventario&range=A1:K201`,{signal:AbortSignal.timeout(5000),cache:"no-store"});
   const t=r.ok?await r.text():'';
-  if(!/^"?C.digo/.test(t))throw Error("unexpected sheet");
+  if(!/^"?Nombre"?,"?Estado/.test(t))throw Error("unexpected sheet");
   const list=fromSheet(t);
   PRODUCTS=[...list,...PRODUCTS.filter(p=>!p.photos&&!list.some(q=>q.cat==p.cat))];
  }catch(e){console.warn("Inventory sheet not loaded, using the built-in list:",e)}
