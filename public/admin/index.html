@@ -34,6 +34,7 @@ button{min-height:44px}
 .ps button{width:100%;padding:4px;font-size:14px;margin-top:6px;border-radius:8px}.ps b{display:block;text-align:center;font-size:14px;padding:10px 0;margin-top:6px}
 .pick{display:block;border:2px dashed var(--muted);border-radius:12px;padding:20px;text-align:center;cursor:pointer;margin:0}
 .pick:focus-within{outline:3px solid var(--accent)}.pick input{position:absolute;opacity:0;width:1px;height:1px;min-height:0;padding:0}
+.tools{display:grid;gap:0 16px}@media(min-width:700px){.tools{grid-template-columns:1fr 260px}}#found{margin:0 0 12px;color:var(--muted)}#found:empty{display:none}
 .save{display:flex;gap:10px;flex-wrap:wrap}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:999px;max-width:92vw}#toast:empty{display:none}
 #cats li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}#cats{list-style:none;padding:0;margin:12px 0}
@@ -56,7 +57,7 @@ const ERR={clave:["La clave no es correcta.","That password is not right."],espe
  categoria_en_uso:["Todavía tiene piezas. Cámbialas de categoría primero.","It still has pieces. Move them to another category first."],ultima_categoria:["Debe quedar al menos una categoría.","At least one category must remain."],no_existe:["Esa pieza ya no existe. Vuelve a cargar la página.","That piece no longer exists. Reload the page."],
  red:["No hay conexión. Intenta otra vez.","No connection. Try again."],fallo:["Algo falló. Intenta otra vez.","Something went wrong. Try again."]};
 const why=e=>tx(...(ERR[e.message]||ERR.fallo));
-let cats=[],pieces=[],nextSku="",view="load",draft=null,dirty=false,busy=false,filter="",note;
+let cats=[],pieces=[],nextSku="",view="load",draft=null,dirty=false,busy=false,filter="",query="",note;
 try{lang=localStorage.getItem("adminLang")=="en"?"en":"es"}catch{}
 
 async function call(method,path,body,raw){
@@ -73,6 +74,7 @@ function draw(){
  document.documentElement.lang=lang;$("lang").textContent=tx("English","Español");$("out").textContent=tx("Salir","Sign out");$("out").hidden=view=="login"||view=="load";
  $("app").innerHTML={load:()=>`<p>${tx("Cargando…","Loading…")}</p>`,login:loginView,list:listView,edit:editView}[view]();
  if(view=="edit"){photosView();live()}
+ if(view=="list")refresh();
 }
 const loginView=()=>`<form class="box login" id="login"><h1 style="font-size:28px;margin-bottom:16px">${tx("Administrador","Admin")}</h1>
 <input type="text" name="username" value="kutelan" autocomplete="username" hidden>
@@ -80,12 +82,16 @@ const loginView=()=>`<form class="box login" id="login"><h1 style="font-size:28p
 <button>${tx("Entrar","Sign in")}</button><p class="err" id="e" role="alert"></p></form>`;
 
 function listView(){
- const n=s=>pieces.filter(p=>p.status==s).length,all=pieces.filter(p=>!filter||p.status==filter);
+ const n=s=>pieces.filter(p=>p.status==s).length;
  return`<div class="bar"><h1>${tx("Tus piezas","Your pieces")}</h1><span class="save"><button type="button" data-go="new">＋ ${tx("Agregar pieza","Add piece")}</button><button type="button" class="q" data-go="cats">${tx("Categorías","Categories")}</button><a class="btn" style="background:none;color:var(--ink);border-color:var(--line)" href="/" target="_blank">${tx("Ver sitio","View site")}</a></span></div>
-<div class="f" style="max-width:300px"><label for="filter">${tx("Mostrar","Show")}</label><select id="filter"><option value="">${tx("Todas","All")} (${pieces.length})</option>${Object.keys(ST).map(s=>`<option value="${s}" ${s==filter?"selected":""}>${tx(...ST[s])} (${n(s)})</option>`).join("")}</select></div>
-<ul class="list">${all.map(p=>`<li class="box li"><img src="${esc(p.photos[0])}" alt=""><div><h2>${esc(title(p))}</h2><p>SKU ${esc(p.sku)} · ${cost(p.price)} · ${esc(cats.find(c=>c.id==p.cat)?.[lang]||"")}${p.sold?` · ${tx("Vendida el","Sold")} ${new Date(p.sold).toLocaleDateString(tx("es-MX","en-US"),{day:"numeric",month:"short",year:"numeric"})}`:""}</p></div>
+<div class="tools"><div class="f"><label for="q">${tx("Buscar","Search")}</label><input id="q" type="search" enterkeyhint="search" autocomplete="off" value="${esc(query)}" placeholder="${tx("Palabra o SKU: ámbar, 0001","Word or SKU: amber, 0001")}"><small>${tx("También puedes pegar aquí el pedido de WhatsApp para ver las piezas que lleva.","You can also paste the WhatsApp order here to see its pieces.")}</small></div>
+<div class="f"><label for="filter">${tx("Mostrar","Show")}</label><select id="filter"><option value="">${tx("Todas","All")} (${pieces.length})</option>${Object.keys(ST).map(s=>`<option value="${s}" ${s==filter?"selected":""}>${tx(...ST[s])} (${n(s)})</option>`).join("")}</select></div></div><p id="found" role="status"></p><ul class="list" id="list">${rows()}</ul>`;
+}
+function rows(){
+ const all=(query.trim()?search(pieces,cats,query):pieces).filter(p=>!filter||p.status==filter);
+ return`${all.map(p=>`<li class="box li"><img src="${esc(p.photos[0])}" alt=""><div><h2>${esc(title(p))}</h2><p>SKU ${esc(p.sku)} · ${cost(p.price)} · ${esc(cats.find(c=>c.id==p.cat)?.[lang]||"")}${p.sold?` · ${tx("Vendida el","Sold")} ${new Date(p.sold).toLocaleDateString(tx("es-MX","en-US"),{day:"numeric",month:"short",year:"numeric"})}`:""}</p></div>
 <div class="acts"><select data-status="${p.id}" aria-label="${tx("Estado de","Status of")} ${esc(title(p))}">${Object.keys(ST).map(s=>`<option value="${s}" ${s==p.status?"selected":""}>${tx(...ST[s])}</option>`).join("")}</select>
-${p.status=="Vendido"?"":`<button type="button" data-sold="${p.id}">${tx("Marcar vendida","Mark as sold")}</button>`}<button type="button" class="q" data-edit="${p.id}">${tx("Editar","Edit")}</button><button type="button" class="q" data-see="${p.id}">${tx("Vista previa","Preview")}</button><button type="button" class="bad" data-del="${p.id}">${tx("Borrar","Delete")}</button></div></li>`).join("")||`<li>${pieces.length?tx("No hay piezas con ese estado.","No pieces with that status."):tx("Todavía no hay piezas. Agrega la primera.","No pieces yet. Add the first one.")}</li>`}</ul>`;
+${p.status=="Vendido"?"":`<button type="button" data-sold="${p.id}">${tx("Marcar vendida","Mark as sold")}</button>`}<button type="button" class="q" data-edit="${p.id}">${tx("Editar","Edit")}</button><button type="button" class="q" data-see="${p.id}">${tx("Vista previa","Preview")}</button><button type="button" class="bad" data-del="${p.id}">${tx("Borrar","Delete")}</button></div></li>`).join("")||`<li>${pieces.length?tx("No hay piezas que coincidan.","No matching pieces.")+(filter?" "+tx("Prueba con Mostrar: Todas.","Try Show: All."):""):tx("Todavía no hay piezas. Agrega la primera.","No pieces yet. Add the first one.")}</li>`}`;
 }
 
 const catOptions=()=>`<option value="">${tx("Elige una","Choose one")}</option>${cats.map(c=>`<option value="${esc(c.id)}" ${c.id==draft.cat?"selected":""}>${esc(c[lang])}</option>`).join("")}<option value="+">＋ ${tx("Nueva categoría…","New category…")}</option>`;
@@ -157,7 +163,7 @@ async function save(){
   b.textContent=tx("Guardando…","Saving…");
   const body={es:d.es,descr:d.descr,en:d.en,descr_en:d.descr_en,price,status:d.status,cat:d.cat,photos:d.photos.map(p=>p.saved||p.url)};
   await call(d.id?"PUT":"POST","admin/piezas"+(d.id?"/"+d.id:""),body);
-  dirty=false;await load().catch(()=>{});back();toast(d.id?tx("Cambios guardados.","Changes saved."):tx("Pieza publicada.","Piece published."));
+  dirty=false;if(!d.id)query=filter="";await load().catch(()=>{});back();toast(d.id?tx("Cambios guardados.","Changes saved."):tx("Pieza publicada.","Piece published."));
  }catch(e){
   if(e.message=="sesion"){relogin();}
   err.textContent=why(e);b.disabled=false;b.textContent=t;
@@ -188,7 +194,8 @@ document.addEventListener("click",e=>{
  else if(d.off){const[x]=draft.photos.splice(+d.off,1);if(x.blob)URL.revokeObjectURL(x.url);shown.vista=0;dirty=true;photosView();live()}
 });
 const leave=go=>dirty?ask(tx("¿Salir sin guardar?","Leave without saving?"),tx("Vas a perder los cambios de esta pieza.","You will lose the changes to this piece."),tx("Salir sin guardar","Leave"),async()=>go()):Promise.resolve(go()).catch(e=>toast(why(e)));
-document.addEventListener("input",e=>{const i=e.target.id;if(view=="edit"&&["es","descr","en","descr_en","price"].includes(i)){draft[i]=e.target.value;dirty=true;live()}});
+function refresh(){const n=(query.trim()?search(pieces,cats,query):pieces).filter(p=>!filter||p.status==filter).length;$("list").innerHTML=rows();$("found").textContent=query.trim()?`${n} ${n==1?tx("pieza","piece"):tx("piezas","pieces")}`:""}
+document.addEventListener("input",e=>{const i=e.target.id;if(i=="q"){query=e.target.value;return refresh()}if(view=="edit"&&["es","descr","en","descr_en","price"].includes(i)){draft[i]=e.target.value;dirty=true;live()}});
 document.addEventListener("change",e=>{
  const t=e.target;
  if(t.id=="files"){const f=[...t.files];t.value="";if(!busy)addFiles(f)}

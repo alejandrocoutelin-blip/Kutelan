@@ -31,3 +31,24 @@ function photoTap(b) {
   c.querySelectorAll(".th button").forEach(t => t.setAttribute("aria-pressed", t == b));
   return true;
 }
+
+/* ---------- Search ---------- */
+// Words that mean the same, so "amber" finds a piece described only as "ámbar". Add more groups here.
+const SAME = ["ambar amber", "plata silver", "oro gold", "dorado golden", "anillo ring", "collar necklace", "dije pendant", "arete earring", "pulsera bracelet", "piedra stone", "gema gem",
+  "perla pearl", "jade", "turquesa turquoise", "rojo rojizo red reddish", "verde green", "azul blue", "negro black", "blanco white", "miel honey", "oscuro dark", "claro light", "redondo redonda round", "ovalo oval"].map(g => g.split(" "));
+const SKIP = new Set("sku no de del la el los las con en y un una para the of in with and a an for".split(" "));
+const plain = t => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const words = t => plain(t).match(/[a-z0-9]+/g) || [];
+/** Pieces that match every word typed. A pasted order, or anything with "SKU 0001" in it, finds exactly those SKUs. */
+function search(list, cats, q) {
+  const skus = [...plain(q).matchAll(/sku\s*#?\s*(\d+)/g)].map(m => +m[1]);
+  if (skus.length) return list.filter(p => skus.includes(+p.sku));
+  const terms = words(q).filter(w => !SKIP.has(w)).map(w => {
+    const forms = [w, w.length > 3 && w.replace(/s$/, ""), w.length > 5 && w.replace(/es$/, "")].filter(Boolean);
+    return { forms, same: SAME.filter(g => g.some(x => forms.includes(x))).flat() }; // typed words match beginnings, translations match whole words
+  });
+  return list.filter(p => {
+    const c = cats.find(c => c.id == p.cat), has = words([...p.es, ...p.en, c?.es, c?.en].join(" "));
+    return terms.every(t => t.forms.some(f => has.some(h => h.startsWith(f)) || /^\d+$/.test(f) && +f == +p.sku) || t.same.some(f => has.some(h => h == f || h == f + "s" || h == f + "es")));
+  });
+}
