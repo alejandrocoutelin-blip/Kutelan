@@ -48,9 +48,9 @@ function send(e){
  $('send').href=`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(orderText())}`;
 }
 function draw(){
- document.documentElement.lang=lang;$('lang').textContent=tx("English","Español");
- document.querySelectorAll('[data-t]').forEach(e=>e.textContent=(lang=="es"?ES:EN)[e.dataset.t]);
- perUsd=wantUsd?rate:0;$('cur').hidden=!rate;$('cur').textContent=perUsd?'MXN':'USD';$('cur').setAttribute('aria-label',perUsd?tx('Ver precios en pesos','Show prices in pesos'):tx('Ver precios en dólares','Show prices in US dollars'));
+ perUsd=wantUsd?rate:0;document.documentElement.lang=lang;$('lang').textContent=tx("English","Español");
+ document.querySelectorAll('[data-t]').forEach(e=>e.textContent=(lang=="es"?ES:EN)[e.dataset.t].replace('$4,000 MXN',()=>money(FREE_SHIPPING)));
+ $('cur').hidden=!rate;$('cur').textContent=perUsd?'MXN':'USD';$('cur').setAttribute('aria-label',perUsd?tx('Ver precios en pesos','Show prices in pesos'):tx('Ver precios en dólares','Show prices in US dollars'));
  const live=PRODUCTS.filter(p=>p.status!="Archivo"),old=PRODUCTS.filter(p=>p.status=="Archivo"),cats=CATEGORIES.filter(c=>live.some(p=>p.cat==c.id)); // empty sections never show
  const sect=(id,name,list)=>`<section class="cat" id="${esc(id)}"><h2>${esc(name)}</h2><div class="grid">${list.map(p=>card(p,bag)).join('')}</div></section>`;
  $('nav').innerHTML=cats.map(c=>`<a href="#${esc(c.id)}">${esc(c[lang])}</a>`).join('')+`<a href="#sobre-mi">${tx("Sobre mí","About me")}</a>`;
@@ -60,7 +60,7 @@ function draw(){
  $('n').textContent=sel.length;
  $('lines').innerHTML=sel.length?sel.map(p=>`<div class="row"><span>${esc(title(p))} <small class="sku">SKU ${esc(p.sku)}</small></span><span>${p.price?money(p.price):tx("Por confirmar","To confirm")} <button class="q" data-del="${esc(p.id)}" aria-label="${tx("Quitar","Remove")} ${esc(title(p))}">−</button></span></div>`).join('')+`<div class="row"><strong>Total</strong><strong>${sum}</strong></div><p class="free" id="ship" role="status"></p>${perUsd?`<p class="note">${tx("Los precios en dólares son aproximados. El cobro es en pesos:","Dollar prices are approximate. You pay in pesos:")} ${pesos(total)}.`:""}${perUsd?"</p>":""}`:`<p>${tx("Tu bolsa está vacía.","Your bag is empty.")}</p>`;
  $('mail').hidden=!sel.length;$('err').textContent='';
- shipping=()=>{if($('ship'))$('ship').textContent=!inMexico()?tx('Envío fuera de México: confirmamos el costo por WhatsApp.','Shipping outside Mexico: we confirm the cost on WhatsApp.'):over?tx('Tu pedido tiene envío gratis.','Your order ships free.'):tx('Envío gratis dentro de México en pedidos de más de ','Free shipping within Mexico on orders over ')+pesos(FREE_SHIPPING)+'.'};shipping();
+ shipping=()=>{if($('ship'))$('ship').textContent=!inMexico()?tx('Envío fuera de México: confirmamos el costo por WhatsApp.','Shipping outside Mexico: we confirm the cost on WhatsApp.'):over?tx('Tu pedido tiene envío gratis.','Your order ships free.'):tx('Envío gratis dentro de México en pedidos de más de ','Free shipping within Mexico on orders over ')+money(FREE_SHIPPING)+'.'};shipping();
  const owed=(sel.every(p=>p.price)?pesos(total):(total?pesos(total)+' + ':'')+tx('precio por confirmar','price to confirm'))+(perUsd&&total?` (≈ ${dollars(total,perUsd)})`:''); // orders are always in pesos
  orderText=()=>tx("Hola, quiero pedir:","Hi, I would like to order:")+"\n"+sel.map(p=>`- 1 × ${title(p)} (SKU ${p.sku})`).join('\n')+`\nTotal: ${owed}\n${tx("Envío: ","Shipping: ")}${over&&inMexico()?tx("gratis","free"):tx("por confirmar","to be confirmed")}\n${tx("Mi correo","My email")}: ${val('email')}\n\n${tx("Enviar a:","Ship to:")}\n${address()}`;
  $('order').innerHTML=!sel.length?'':`<p><a class="btn" id="send" target="_blank" rel="noopener" href="https://wa.me/${WHATSAPP}">${tx("Pedir por WhatsApp","Order on WhatsApp")}</a></p>`;
