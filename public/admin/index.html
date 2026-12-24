@@ -50,13 +50,13 @@ button{min-height:44px}
 const ST={Disponible:["Disponible","Available"],Apartado:["Apartado","Reserved"],Vendido:["Vendido","Sold"],Oculto:["Oculto","Hidden"]};
 const ERR={clave:["La clave no es correcta.","That password is not right."],espera:["Demasiados intentos. Espera 15 minutos.","Too many tries. Wait 15 minutes."],
  sin_clave:["Falta crear la clave. En Cloudflare: Workers & Pages > kutelan > Settings > Variables and Secrets > Add. Tipo Secret, nombre ADMIN_PASSWORD, de 12 caracteres o más.","No password has been set yet. In Cloudflare: Workers & Pages > kutelan > Settings > Variables and Secrets > Add. Type Secret, name ADMIN_PASSWORD, 12 characters or more."],
- sesion:["Tu sesión terminó. Entra otra vez.","You were signed out. Sign in again."],falta_titulo:["Escribe un título.","Enter a title."],precio:["Escribe el precio solo con números.","Enter the price in numbers only."],categoria:["Elige una categoría.","Choose a category."],
+ sesion:["Tu sesión terminó. Entra otra vez.","You were signed out. Sign in again."],precio:["Escribe el precio solo con números.","Enter the price in numbers only."],categoria:["Elige una categoría.","Choose a category."],
  fotos:["Agrega al menos una foto (máximo 8).","Add at least one photo (8 at most)."],foto_grande:["Esa foto es demasiado grande.","That photo is too large."],foto_tipo:["Ese archivo no es una foto que podamos usar.","That file is not a photo we can use."],
  foto_abrir:["No pudimos abrir esa foto. Prueba con una JPG o PNG.","We could not open that photo. Try a JPG or PNG."],falta_categoria:["Escribe el nombre de la categoría.","Enter the category name."],categoria_existe:["Esa categoría ya existe.","That category already exists."],categoria_reservada:["Usa otro nombre para la categoría.","Use another name for the category."],
  categoria_en_uso:["Todavía tiene piezas. Cámbialas de categoría primero.","It still has pieces. Move them to another category first."],ultima_categoria:["Debe quedar al menos una categoría.","At least one category must remain."],no_existe:["Esa pieza ya no existe. Vuelve a cargar la página.","That piece no longer exists. Reload the page."],
  red:["No hay conexión. Intenta otra vez.","No connection. Try again."],fallo:["Algo falló. Intenta otra vez.","Something went wrong. Try again."]};
 const why=e=>tx(...(ERR[e.message]||ERR.fallo));
-let cats=[],pieces=[],view="load",draft=null,dirty=false,busy=false,filter="",note;
+let cats=[],pieces=[],nextSku="",view="load",draft=null,dirty=false,busy=false,filter="",note;
 try{lang=localStorage.getItem("adminLang")=="en"?"en":"es"}catch{}
 
 async function call(method,path,body,raw){
@@ -66,7 +66,7 @@ async function call(method,path,body,raw){
  return d;
 }
 function toast(t){$("toast").textContent=t;clearTimeout(note);note=setTimeout(()=>$("toast").textContent="",4000)}
-async function load(){const d=await call("GET","admin/piezas");cats=d.categories;pieces=d.pieces}
+async function load(){const d=await call("GET","admin/piezas");cats=d.categories;pieces=d.pieces;nextSku=d.nextSku}
 
 /* ---------- Screens ---------- */
 function draw(){
@@ -83,17 +83,17 @@ function listView(){
  const n=s=>pieces.filter(p=>p.status==s).length,all=pieces.filter(p=>!filter||p.status==filter);
  return`<div class="bar"><h1>${tx("Tus piezas","Your pieces")}</h1><span class="save"><button type="button" data-go="new">＋ ${tx("Agregar pieza","Add piece")}</button><button type="button" class="q" data-go="cats">${tx("Categorías","Categories")}</button><a class="btn" style="background:none;color:var(--ink);border-color:var(--line)" href="/" target="_blank">${tx("Ver sitio","View site")}</a></span></div>
 <div class="f" style="max-width:300px"><label for="filter">${tx("Mostrar","Show")}</label><select id="filter"><option value="">${tx("Todas","All")} (${pieces.length})</option>${Object.keys(ST).map(s=>`<option value="${s}" ${s==filter?"selected":""}>${tx(...ST[s])} (${n(s)})</option>`).join("")}</select></div>
-<ul class="list">${all.map(p=>`<li class="box li"><img src="${esc(p.photos[0])}" alt=""><div><h2>${esc(p.es[0])}</h2><p>${cost(p.price)} · ${esc(cats.find(c=>c.id==p.cat)?.[lang]||"")}${p.sold?` · ${tx("Vendida el","Sold")} ${new Date(p.sold).toLocaleDateString(tx("es-MX","en-US"),{day:"numeric",month:"short",year:"numeric"})}`:""}</p></div>
-<div class="acts"><select data-status="${p.id}" aria-label="${tx("Estado de","Status of")} ${esc(p.es[0])}">${Object.keys(ST).map(s=>`<option value="${s}" ${s==p.status?"selected":""}>${tx(...ST[s])}</option>`).join("")}</select>
+<ul class="list">${all.map(p=>`<li class="box li"><img src="${esc(p.photos[0])}" alt=""><div><h2>${esc(title(p))}</h2><p>SKU ${esc(p.sku)} · ${cost(p.price)} · ${esc(cats.find(c=>c.id==p.cat)?.[lang]||"")}${p.sold?` · ${tx("Vendida el","Sold")} ${new Date(p.sold).toLocaleDateString(tx("es-MX","en-US"),{day:"numeric",month:"short",year:"numeric"})}`:""}</p></div>
+<div class="acts"><select data-status="${p.id}" aria-label="${tx("Estado de","Status of")} ${esc(title(p))}">${Object.keys(ST).map(s=>`<option value="${s}" ${s==p.status?"selected":""}>${tx(...ST[s])}</option>`).join("")}</select>
 ${p.status=="Vendido"?"":`<button type="button" data-sold="${p.id}">${tx("Marcar vendida","Mark as sold")}</button>`}<button type="button" class="q" data-edit="${p.id}">${tx("Editar","Edit")}</button><button type="button" class="q" data-see="${p.id}">${tx("Vista previa","Preview")}</button><button type="button" class="bad" data-del="${p.id}">${tx("Borrar","Delete")}</button></div></li>`).join("")||`<li>${pieces.length?tx("No hay piezas con ese estado.","No pieces with that status."):tx("Todavía no hay piezas. Agrega la primera.","No pieces yet. Add the first one.")}</li>`}</ul>`;
 }
 
 const catOptions=()=>`<option value="">${tx("Elige una","Choose one")}</option>${cats.map(c=>`<option value="${esc(c.id)}" ${c.id==draft.cat?"selected":""}>${esc(c[lang])}</option>`).join("")}<option value="+">＋ ${tx("Nueva categoría…","New category…")}</option>`;
-const editView=()=>`<div class="bar"><h1>${draft.id?tx("Editar pieza","Edit piece"):tx("Agregar pieza","Add piece")}</h1><button type="button" class="q" data-go="back">← ${tx("Volver","Back")}</button></div>
+const editView=()=>`<div class="bar"><h1>${draft.id?tx("Editar pieza","Edit piece"):tx("Agregar pieza","Add piece")} <small class="sku">SKU ${esc(draft.sku)}</small></h1><button type="button" class="q" data-go="back">← ${tx("Volver","Back")}</button></div>
 <div class="edit"><form class="box" id="piece" novalidate>
 <fieldset class="f"><legend>${tx("Fotos","Photos")}</legend><div class="ps" id="ps"></div><label class="pick"><input id="files" type="file" accept="image/*" multiple>${tx("Subir fotos","Upload photos")}</label><small>${tx("Hasta 8. La primera es la principal.","Up to 8. The first one is the main photo.")}</small></fieldset>
-<div class="f"><label for="es">${tx("Título","Title")}</label><input id="es" maxlength="80" value="${esc(draft.es)}"></div>
-<div class="f"><label for="descr">${tx("Descripción","Description")}</label><textarea id="descr" maxlength="600">${esc(draft.descr)}</textarea></div>
+<div class="f"><label for="es">${tx("Título (opcional)","Title (optional)")}</label><input id="es" maxlength="80" value="${esc(draft.es)}"></div>
+<div class="f"><label for="descr">${tx("Descripción (opcional)","Description (optional)")}</label><textarea id="descr" maxlength="600">${esc(draft.descr)}</textarea></div>
 <div class="two"><div class="f"><label for="price">${tx("Precio (MXN)","Price (MXN)")}</label><input id="price" inputmode="numeric" value="${esc(draft.price)}" placeholder="2500"></div>
 <div class="f"><label for="status">${tx("Estado","Status")}</label><select id="status">${Object.keys(ST).map(s=>`<option value="${s}" ${s==draft.status?"selected":""}>${tx(...ST[s])}</option>`).join("")}</select></div></div>
 <div class="f"><label for="cat">${tx("Categoría","Category")}</label><select id="cat">${catOptions()}</select></div>
@@ -105,12 +105,12 @@ const editView=()=>`<div class="bar"><h1>${draft.id?tx("Editar pieza","Edit piec
 
 const EMPTY="data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10" fill="#ded6ca"/></svg>');
 const parsePrice=t=>{t=String(t).replace(/mxn|pesos|[$\s]/gi,"");return/^\d{1,3}([.,]\d{3})+([.,]\d{1,2})?$/.test(t)?+t.replace(/[.,]\d{1,2}$/,"").replace(/[.,]/g,""):/^\d+([.,]\d{1,2})?$/.test(t)?Math.round(+t.replace(",",".")):NaN};
-const asPiece=d=>({id:"vista",status:d.status=="Oculto"?"Disponible":d.status,price:parsePrice(d.price)||0,photos:d.photos.length?d.photos.map(p=>p.url):[EMPTY],es:[d.es||tx("Título","Title"),d.descr],en:[d.en||d.es||"Title",d.descr_en||d.descr]});
+const asPiece=d=>({id:"vista",sku:d.sku,status:d.status=="Oculto"?"Disponible":d.status,price:parsePrice(d.price)||0,photos:d.photos.length?d.photos.map(p=>p.url):[EMPTY],es:[d.es.trim(),d.descr],en:[d.en.trim()||d.es.trim(),d.descr_en||d.descr]});
 function live(){$("live").innerHTML=card(asPiece(draft))}
 function photosView(){$("ps").innerHTML=draft.photos.map((p,i)=>`<div><img src="${esc(p.url)}" alt="${tx("Foto","Photo")} ${i+1}">${i?`<button type="button" class="q" data-main="${i}">${tx("Hacer principal","Make main")}</button>`:`<b>${tx("Principal","Main")}</b>`}<button type="button" class="bad" data-off="${i}">${tx("Quitar","Remove")}</button></div>`).join("")}
 function open(p){
  dropUrls();delete shown.vista;
- draft=p?{id:p.id,es:p.es[0],descr:p.es[1],en:p.en[0],descr_en:p.en[1],price:p.price||"",status:p.status,cat:p.cat,photos:p.photos.map(url=>({url}))}:{es:"",descr:"",en:"",descr_en:"",price:"",status:"Disponible",cat:"",photos:[]};
+ draft=p?{id:p.id,sku:p.sku,es:p.es[0],descr:p.es[1],en:p.en[0],descr_en:p.en[1],price:p.price||"",status:p.status,cat:p.cat,photos:p.photos.map(url=>({url}))}:{sku:nextSku,es:"",descr:"",en:"",descr_en:"",price:"",status:"Disponible",cat:"",photos:[]};
  dirty=false;view="edit";draw();scrollTo(0,0);
 }
 const dropUrls=()=>draft?.photos.forEach(p=>p.blob&&URL.revokeObjectURL(p.url));
@@ -149,7 +149,7 @@ async function addFiles(files){
 /* ---------- Saving ---------- */
 async function save(){
  if(busy)return;const d=draft,err=$("e"),price=d.price===""?0:parsePrice(d.price);
- const bad=!d.photos.length?["fotos","files"]:!d.es.trim()?["falta_titulo","es"]:!(price>=0)?["precio","price"]:!d.cat?["categoria","cat"]:null;
+ const bad=!d.photos.length?["fotos","files"]:!(price>=0)?["precio","price"]:!d.cat?["categoria","cat"]:null;
  if(bad){err.textContent=why({message:bad[0]});$(bad[1]).focus();return}
  busy=true;err.textContent="";const b=$("save"),t=b.textContent;b.disabled=true;
  try{
@@ -181,7 +181,7 @@ document.addEventListener("click",e=>{
  else if(d.edit)open(p(d.edit));
  else if(d.see)seePiece({...asPiece({...p(d.see),es:p(d.see).es[0],descr:p(d.see).es[1],en:p(d.see).en[0],descr_en:p(d.see).en[1],photos:p(d.see).photos.map(url=>({url}))})});
  else if(d.sold){b.disabled=true;setStatus(d.sold,"Vendido")}
- else if(d.del){const x=p(d.del);ask(tx("¿Borrar esta pieza?","Delete this piece?"),`${esc(x.es[0])}. ${tx("Se borra con sus fotos y no se puede recuperar. Si solo quieres quitarla del sitio, ponla en Oculto.","It is deleted with its photos and cannot be recovered. To only take it off the site, set it to Hidden.")}`,tx("Borrar","Delete"),async()=>{await call("DELETE","admin/piezas/"+x.id);await load();draw();toast(tx("Pieza borrada.","Piece deleted."))})}
+ else if(d.del){const x=p(d.del);ask(tx("¿Borrar esta pieza?","Delete this piece?"),`${esc(title(x))} (SKU ${esc(x.sku)}). ${tx("Se borra con sus fotos y no se puede recuperar. Si solo quieres quitarla del sitio, ponla en Oculto.","It is deleted with its photos and cannot be recovered. To only take it off the site, set it to Hidden.")}`,tx("Borrar","Delete"),async()=>{await call("DELETE","admin/piezas/"+x.id);await load();draw();toast(tx("Pieza borrada.","Piece deleted."))})}
  else if(d.offcat)call("DELETE","admin/categorias/"+encodeURIComponent(d.offcat)).then(load).then(catsDialog).catch(e=>$("ce")&&($("ce").textContent=why(e)));
  else if(busy)return;
  else if(d.main){draft.photos.unshift(...draft.photos.splice(+d.main,1));shown.vista=0;dirty=true;photosView();live()}

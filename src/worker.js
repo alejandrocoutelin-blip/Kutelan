@@ -111,6 +111,7 @@ const cookie = (v, age, url) => `kutelan=${v}; Path=/api; Max-Age=${age}; HttpOn
 /* ---------- Database ---------- */
 const fail = (code, status = 400) => { throw new Error(`${code}|${status}`); };
 const text = (v, max) => typeof v === "string" ? v.replace(/[ \t]+/g, " ").trim().slice(0, max) : "";
+const sku = n => String(n).padStart(4, "0");
 const newId = () => crypto.randomUUID().replaceAll("-", "");
 const slug = t => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40);
 
@@ -124,8 +125,19 @@ export class Tienda extends DurableObject {
     this.sql.exec(`CREATE TABLE IF NOT EXISTS cats(id TEXT PRIMARY KEY, es TEXT NOT NULL, en TEXT NOT NULL, pos INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS pieces(id TEXT PRIMARY KEY, cat TEXT NOT NULL, price INTEGER NOT NULL, status TEXT NOT NULL, sold INTEGER, es TEXT NOT NULL, descr TEXT NOT NULL, en TEXT NOT NULL, descr_en TEXT NOT NULL, photos TEXT NOT NULL, pos INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS photos(id TEXT PRIMARY KEY, type TEXT NOT NULL, data BLOB NOT NULL, added INTEGER NOT NULL);
+      CREATE TABLE IF NOT EXISTS skus(n INTEGER PRIMARY KEY AUTOINCREMENT, piece TEXT UNIQUE NOT NULL);
       CREATE TABLE IF NOT EXISTS tries(ip TEXT PRIMARY KEY, n INTEGER NOT NULL, until INTEGER NOT NULL);`);
-    if (this.sql.exec("SELECT COUNT(*) n FROM cats").one().n) return;
+    if (!this.sql.exec("SELECT COUNT(*) n FROM cats").one().n) this.seed();
+    this.number();
+  }
+  /** Gives a SKU to any piece without one: the first rings in order, then by date added. A number is never reused, even after deleting its piece. */
+  number() {
+    const first = id => +(/^anillo-(\d)$/.exec(id)?.[1] || 99);
+    this.sql.exec("SELECT id, pos FROM pieces WHERE id NOT IN (SELECT piece FROM skus)").toArray()
+      .sort((a, b) => first(a.id) - first(b.id) || a.pos - b.pos)
+      .forEach(p => this.sql.exec("INSERT INTO skus(piece) VALUES(?)", p.id));
+  }
+  seed() {
     [["anillos", "Anillos", "Rings"], ["collares", "Collares", "Necklaces"], ["dijes", "Dijes", "Pendants"], ["aretes", "Aretes", "Earrings"], ["pulseras", "Pulseras", "Bracelets"]]
       .forEach((c, i) => this.sql.exec("INSERT INTO cats VALUES(?,?,?,?)", ...c, i));
     [["anillo-1", 2500, "Anillo No. 1", "Ámbar rojizo en plata, forma de gota redondeada.", "Ring No. 1", "Reddish amber in silver, soft drop shape.", ["1-1", "1-2", "1-3"]],
@@ -138,19 +150,18 @@ export class Tienda extends DurableObject {
   /** Public list: no hidden pieces, and English falls back to Spanish. */
   list(admin) {
     const cats = this.sql.exec("SELECT id, es, en FROM cats ORDER BY pos").toArray(), now = Date.now();
-    const pieces = this.sql.exec("SELECT * FROM pieces ORDER BY pos DESC").toArray().filter(p => admin || p.status !== "Oculto").map(p => {
+    const pieces = this.sql.exec("SELECT p.*, s.n FROM pieces p JOIN skus s ON s.piece=p.id ORDER BY p.pos DESC").toArray().filter(p => admin || p.status !== "Oculto").map(p => {
       const old = p.status === "Vendido" && now - p.sold >= WEEK;
-      return { id: p.id, cat: p.cat, price: p.price, status: old && !admin ? "Archivo" : p.status, photos: JSON.parse(p.photos),
+      return { id: p.id, sku: sku(p.n), cat: p.cat, price: p.price, status: old && !admin ? "Archivo" : p.status, photos: JSON.parse(p.photos),
         es: [p.es, p.descr], en: admin ? [p.en, p.descr_en] : [p.en || p.es, p.descr_en || p.descr], ...(admin ? { sold: p.sold, old } : {}) };
     });
-    return { categories: cats, pieces };
+    return { categories: cats, pieces, ...(admin ? { nextSku: sku(this.sql.exec("SELECT COALESCE(MAX(n),0)+1 n FROM skus").one().n) } : {}) };
   }
   one(id) { return this.sql.exec("SELECT * FROM pieces WHERE id=?", id).toArray()[0] || fail("no_existe", 404); }
 
   save(id, b) {
     const before = id ? this.one(id) : null;
     const es = text(b.es, 80), descr = text(b.descr, 600), en = text(b.en, 80), descrEn = text(b.descr_en, 600), price = Number(b.price);
-    if (!es) fail("falta_titulo");
     if (!Number.isFinite(price) || price < 0 || price > 9999999) fail("precio");
     if (!this.sql.exec("SELECT 1 FROM cats WHERE id=?", String(b.cat)).toArray().length) fail("categoria");
     if (!ESTADOS.includes(b.status)) fail("estado");
@@ -163,6 +174,7 @@ export class Tienda extends DurableObject {
       id = newId();
       const pos = this.sql.exec("SELECT COALESCE(MAX(pos),0)+1 n FROM pieces").one().n;
       this.sql.exec("INSERT INTO pieces VALUES(?,?,?,?,?,?,?,?,?,?,?)", id, ...row, pos);
+      this.number();
     }
     this.tidy(had);
     return { id };
@@ -185,7 +197,7 @@ export class Tienda extends DurableObject {
     const es = text(b.es, 40), en = text(b.en, 40) || es, id = slug(es);
     if (!id) fail("falta_categoria");
     // These names are already anchors on the page
-    if (["vendidas", "sobre-mi", "grid", "nav", "bag", "lang", "open", "n", "lines", "mail", "email", "err", "order", "send", "close", "emh"].includes(id)) fail("categoria_reservada", 409);
+    if (["vendidas", "sobre-mi", "grid", "nav", "bag", "lang", "open", "n", "lines", "mail", "email", "err", "order", "send", "close", "emh", "a-calle", "a-ciudad", "a-cp", "a-colonia", "a-estado", "a-nombre", "a-pais", "a-ref"].includes(id)) fail("categoria_reservada", 409);
     if (this.sql.exec("SELECT 1 FROM cats WHERE id=?", id).toArray().length) fail("categoria_existe", 409);
     const pos = this.sql.exec("SELECT COALESCE(MAX(pos),0)+1 n FROM cats").one().n;
     this.sql.exec("INSERT INTO cats VALUES(?,?,?,?)", id, es, en, pos);
