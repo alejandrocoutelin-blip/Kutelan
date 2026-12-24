@@ -42,6 +42,11 @@ async function api(req, env, url, path) {
   const d = db(env), m = req.method;
   if (path === "/api/piezas" && m === "GET") return json(await d.list(false));
 
+  if (path === "/api/cambio" && m === "GET") {
+    const mxn = await d.rate(env.RATE_URL || "https://api.frankfurter.dev/v1/latest?base=USD&symbols=MXN");
+    return json({ mxn }, 200, { "Cache-Control": mxn ? "public, max-age=3600" : "no-store" });
+  }
+
   // Changes must come from our own pages
   if (m !== "GET" && req.headers.get("Origin") !== url.origin) throw new Bad("origen", 403);
   const pass = env.ADMIN_PASSWORD || "";
@@ -126,6 +131,7 @@ export class Tienda extends DurableObject {
       CREATE TABLE IF NOT EXISTS pieces(id TEXT PRIMARY KEY, cat TEXT NOT NULL, price INTEGER NOT NULL, status TEXT NOT NULL, sold INTEGER, es TEXT NOT NULL, descr TEXT NOT NULL, en TEXT NOT NULL, descr_en TEXT NOT NULL, photos TEXT NOT NULL, pos INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS photos(id TEXT PRIMARY KEY, type TEXT NOT NULL, data BLOB NOT NULL, added INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS skus(n INTEGER PRIMARY KEY AUTOINCREMENT, piece TEXT UNIQUE NOT NULL);
+      CREATE TABLE IF NOT EXISTS rates(id INTEGER PRIMARY KEY, mxn REAL NOT NULL, got INTEGER NOT NULL, tried INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS tries(ip TEXT PRIMARY KEY, n INTEGER NOT NULL, until INTEGER NOT NULL);`);
     if (!this.sql.exec("SELECT COUNT(*) n FROM cats").one().n) this.seed();
     this.number();
@@ -222,6 +228,17 @@ export class Tienda extends DurableObject {
     const used = new Set(this.sql.exec("SELECT photos FROM pieces").toArray().flatMap(p => JSON.parse(p.photos)).map(p => p.slice(7, 39)));
     const old = this.sql.exec("SELECT id FROM photos WHERE added<?", Date.now() - DAY).toArray().map(x => x.id);
     for (const id of new Set([...dropped.filter(p => p.startsWith("/media/")).map(p => p.slice(7, 39)), ...old])) if (!used.has(id)) this.sql.exec("DELETE FROM photos WHERE id=?", id);
+  }
+
+  /** Pesos per US dollar, refreshed twice a day. If the source is down, the last rate serves for up to 10 days; after that, null. */
+  async rate(url) {
+    const now = Date.now(), r = this.sql.exec("SELECT * FROM rates WHERE id=1").toArray()[0];
+    if (r && (now - r.got < DAY / 2 || now - r.tried < 6e5)) return now - r.got < 10 * DAY ? r.mxn : null;
+    let mxn = 0;
+    try { mxn = +(await (await fetch(url, { signal: AbortSignal.timeout(4000) })).json()).rates.MXN; } catch (e) { console.error("rate", e.message); }
+    if (mxn > 5 && mxn < 100) this.sql.exec("INSERT INTO rates VALUES(1,?,?,?) ON CONFLICT(id) DO UPDATE SET mxn=excluded.mxn, got=excluded.got, tried=excluded.tried", mxn, now, now);
+    else if (r) this.sql.exec("UPDATE rates SET tried=? WHERE id=1", now);
+    return mxn > 5 && mxn < 100 ? mxn : r && now - r.got < 10 * DAY ? r.mxn : null;
   }
 
   /* Wrong passwords: 8 per address or 60 in all, then a 15 minute wait */

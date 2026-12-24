@@ -8,8 +8,8 @@
 <link rel="stylesheet" href="tienda.css">
 </head>
 <body>
-<p class="strip" data-t="free">Envío gratis en pedidos de más de $4,000 MXN ($200 USD)</p>
-<header><div class="w"><b>Kutelan</b><span><button class="q" id="lang">English</button> <button id="open"><span data-t="bag">Bolsa</span> (<span id="n">0</span>)</button></span></div></header>
+<p class="strip" data-t="free">Envío gratis dentro de México en pedidos de más de $4,000 MXN</p>
+<header><div class="w"><b>Kutelan</b><span><button class="q" id="lang">English</button> <button class="q" id="cur" hidden>USD</button> <button id="open"><span data-t="bag">Bolsa</span> (<span id="n">0</span>)</button></span></div></header>
 <nav><div class="w" id="nav"></div></nav>
 <section class="hero w"><h1 data-t="h">Joyería hecha a mano en México</h1><p data-t="p">Piezas elaboradas una por una. Elige las tuyas y haz tu pedido por WhatsApp.</p></section>
 <main class="w" id="grid"></main>
@@ -17,7 +17,7 @@
 <p data-t="a1">Hola, soy Alejandro. Nací en México y soy joyero desde hace 35 años.</p>
 <p data-t="a2">Hago arte con mis manos, y por este medio verás muchas piezas hechas con mi talento, usando gemas y diferentes piedras, ámbar y plata. Después de mucho trabajo, termino mi arte en una hermosa joya, especialmente para ti.</p></div></section>
 <footer class="w info" style="border:0">
-<div><h2 data-t="s">Envíos y pagos</h2><p data-t="sp">Aceptamos tarjeta, transferencia SPEI y efectivo. Al confirmar tu pedido por WhatsApp, te enviamos por correo un link de pago seguro de Clip. El envío es gratis en pedidos de más de $4,000 MXN ($200 USD). En los demás, el costo se confirma en el mismo chat, igual que el tiempo de entrega.</p></div>
+<div><h2 data-t="s">Envíos y pagos</h2><p data-t="sp">Aceptamos tarjeta, transferencia SPEI y efectivo. Al confirmar tu pedido por WhatsApp, te enviamos por correo un link de pago seguro de Clip. El envío es gratis dentro de México en pedidos de más de $4,000 MXN. En los demás pedidos y a otros países, el costo se confirma en el mismo chat, igual que el tiempo de entrega.</p></div>
 </footer>
 <dialog id="bag"><h2 data-t="bag">Bolsa</h2><div id="lines"></div>
 <div id="mail" class="need" hidden><label for="email" data-t="em">Tu correo electrónico</label><input id="email" type="email" autocomplete="email" required aria-describedby="emh err" placeholder="nombre@correo.com"><p id="emh" data-t="emh">Aquí te enviaremos el link de pago. Revisa que esté bien escrito.</p>
@@ -31,10 +31,12 @@
 <script>
 // Listings are managed at /admin. Shop settings are in pieza.js.
 const DEMO=null; // only the Claude preview fills this in
-let CATEGORIES=[],PRODUCTS=[],failed=false,orderText;
-const EN={bag:"Bag",h:"Handmade jewelry from Mexico",p:"Pieces made one at a time. Choose yours and order on WhatsApp.",free:"Free shipping on orders over $4,000 MXN ($200 USD)",a:"About me",a1:"Hello, I'm Alejandro. I was born in Mexico and have been a jeweler for 35 years.",a2:"I make art with my hands, and here you will see many pieces made with my talent, using gems and different stones, amber and silver. After much work, I finish my art as a beautiful piece of jewelry, especially for you.",s:"Shipping and payment",sp:"We accept cards, SPEI transfer and cash. Once we confirm your order on WhatsApp, we email you a secure Clip payment link. Shipping is free on orders over $4,000 MXN ($200 USD). For other orders we confirm the cost in the same chat, along with the delivery time.",close:"Close",em:"Your email",ad:"Shipping address","a-nombre":"Full name","a-calle":"Street and number","a-colonia":"Neighborhood or apartment (optional)","a-cp":"Postal code","a-ciudad":"City","a-estado":"State","a-pais":"Country","a-ref":"Delivery notes (optional)",adh:"It is sent only in your WhatsApp message. The site does not save it.",emh:"We will send the payment link here. Please check the spelling."};
+let CATEGORIES=[],PRODUCTS=[],failed=false,orderText,shipping=()=>{},rate=0,wantUsd=false;
+try{wantUsd=localStorage.getItem("moneda")=="usd"}catch{}
+const EN={bag:"Bag",h:"Handmade jewelry from Mexico",p:"Pieces made one at a time. Choose yours and order on WhatsApp.",free:"Free shipping within Mexico on orders over $4,000 MXN",a:"About me",a1:"Hello, I'm Alejandro. I was born in Mexico and have been a jeweler for 35 years.",a2:"I make art with my hands, and here you will see many pieces made with my talent, using gems and different stones, amber and silver. After much work, I finish my art as a beautiful piece of jewelry, especially for you.",s:"Shipping and payment",sp:"We accept cards, SPEI transfer and cash. Once we confirm your order on WhatsApp, we email you a secure Clip payment link. Shipping within Mexico is free on orders over $4,000 MXN. For other orders and other countries we confirm the cost in the same chat, along with the delivery time.",close:"Close",em:"Your email",ad:"Shipping address","a-nombre":"Full name","a-calle":"Street and number","a-colonia":"Neighborhood or apartment (optional)","a-cp":"Postal code","a-ciudad":"City","a-estado":"State","a-pais":"Country","a-ref":"Delivery notes (optional)",adh:"It is sent only in your WhatsApp message. The site does not save it.",emh:"We will send the payment link here. Please check the spelling."};
 const ES={};document.querySelectorAll('[data-t]').forEach(e=>ES[e.dataset.t]=e.textContent);
 let bag={};try{for(const i in JSON.parse(localStorage.getItem('bag'))||{})bag[i]=1}catch{} // one of each: every piece is unique
+const inMexico=()=>/^(mexico|mex|mx|m\.?x\.?|estados unidos mexicanos|republica mexicana)\.?$/.test($("a-pais").value.normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim().toLowerCase());
 const val=i=>$(i).value.trim().replace(/\s+/g," ");
 const address=()=>[val("a-nombre"),val("a-calle"),val("a-colonia"),`${val("a-cp")} ${val("a-ciudad")}, ${val("a-estado")}`,val("a-pais"),val("a-ref")&&`${tx("Referencias","Notes")}: ${val("a-ref")}`].filter(Boolean).join("\n");
 // The WhatsApp link only opens once the email and address are complete
@@ -48,25 +50,30 @@ function send(e){
 function draw(){
  document.documentElement.lang=lang;$('lang').textContent=tx("English","Español");
  document.querySelectorAll('[data-t]').forEach(e=>e.textContent=(lang=="es"?ES:EN)[e.dataset.t]);
+ perUsd=wantUsd?rate:0;$('cur').hidden=!rate;$('cur').textContent=perUsd?'MXN':'USD';$('cur').setAttribute('aria-label',perUsd?tx('Ver precios en pesos','Show prices in pesos'):tx('Ver precios en dólares','Show prices in US dollars'));
  const live=PRODUCTS.filter(p=>p.status!="Archivo"),old=PRODUCTS.filter(p=>p.status=="Archivo"),cats=CATEGORIES.filter(c=>live.some(p=>p.cat==c.id)); // empty sections never show
  const sect=(id,name,list)=>`<section class="cat" id="${esc(id)}"><h2>${esc(name)}</h2><div class="grid">${list.map(p=>card(p,bag)).join('')}</div></section>`;
  $('nav').innerHTML=cats.map(c=>`<a href="#${esc(c.id)}">${esc(c[lang])}</a>`).join('')+`<a href="#sobre-mi">${tx("Sobre mí","About me")}</a>`;
  $('grid').innerHTML=failed?`<p>${tx("No pudimos cargar las piezas.","We could not load the pieces.")} <a href="https://wa.me/${WHATSAPP}">${tx("Escríbenos por WhatsApp","Message us on WhatsApp")}</a></p>`:cats.map(c=>sect(c.id,c[lang],live.filter(p=>p.cat==c.id))).join('')+(old.length?sect("vendidas",tx("Piezas vendidas","Sold pieces"),old):'');
- const sel=PRODUCTS.filter(p=>can(p)&&bag[p.id]),total=sel.reduce((s,p)=>s+p.price,0),free=total>FREE_SHIPPING;
+ const sel=PRODUCTS.filter(p=>can(p)&&bag[p.id]),total=sel.reduce((s,p)=>s+p.price,0),over=total>FREE_SHIPPING;
  const sum=sel.every(p=>p.price)?money(total):(total?money(total)+" + ":"")+tx("precio por confirmar","price to confirm");
  $('n').textContent=sel.length;
- $('lines').innerHTML=sel.length?sel.map(p=>`<div class="row"><span>${esc(title(p))} <small class="sku">SKU ${esc(p.sku)}</small></span><span>${p.price?money(p.price):tx("Por confirmar","To confirm")} <button class="q" data-del="${esc(p.id)}" aria-label="${tx("Quitar","Remove")} ${esc(title(p))}">−</button></span></div>`).join('')+`<div class="row"><strong>Total</strong><strong>${sum}</strong></div><p class="free">${free?tx("Tu pedido tiene envío gratis.","Your order ships free."):tx("Envío gratis en pedidos de más de ","Free shipping on orders over ")+money(FREE_SHIPPING)+"."}</p>`:`<p>${tx("Tu bolsa está vacía.","Your bag is empty.")}</p>`;
+ $('lines').innerHTML=sel.length?sel.map(p=>`<div class="row"><span>${esc(title(p))} <small class="sku">SKU ${esc(p.sku)}</small></span><span>${p.price?money(p.price):tx("Por confirmar","To confirm")} <button class="q" data-del="${esc(p.id)}" aria-label="${tx("Quitar","Remove")} ${esc(title(p))}">−</button></span></div>`).join('')+`<div class="row"><strong>Total</strong><strong>${sum}</strong></div><p class="free" id="ship" role="status"></p>${perUsd?`<p class="note">${tx("Los precios en dólares son aproximados. El cobro es en pesos:","Dollar prices are approximate. You pay in pesos:")} ${pesos(total)}.`:""}${perUsd?"</p>":""}`:`<p>${tx("Tu bolsa está vacía.","Your bag is empty.")}</p>`;
  $('mail').hidden=!sel.length;$('err').textContent='';
- orderText=()=>tx("Hola, quiero pedir:","Hi, I would like to order:")+"\n"+sel.map(p=>`- 1 × ${title(p)} (SKU ${p.sku})`).join('\n')+`\nTotal: ${sum}\n${free?tx("Envío: gratis","Shipping: free")+"\n":""}${tx("Mi correo","My email")}: ${val('email')}\n\n${tx("Enviar a:","Ship to:")}\n${address()}`;
+ shipping=()=>{if($('ship'))$('ship').textContent=!inMexico()?tx('Envío fuera de México: confirmamos el costo por WhatsApp.','Shipping outside Mexico: we confirm the cost on WhatsApp.'):over?tx('Tu pedido tiene envío gratis.','Your order ships free.'):tx('Envío gratis dentro de México en pedidos de más de ','Free shipping within Mexico on orders over ')+pesos(FREE_SHIPPING)+'.'};shipping();
+ const owed=(sel.every(p=>p.price)?pesos(total):(total?pesos(total)+' + ':'')+tx('precio por confirmar','price to confirm'))+(perUsd&&total?` (≈ ${dollars(total,perUsd)})`:''); // orders are always in pesos
+ orderText=()=>tx("Hola, quiero pedir:","Hi, I would like to order:")+"\n"+sel.map(p=>`- 1 × ${title(p)} (SKU ${p.sku})`).join('\n')+`\nTotal: ${owed}\n${tx("Envío: ","Shipping: ")}${over&&inMexico()?tx("gratis","free"):tx("por confirmar","to be confirmed")}\n${tx("Mi correo","My email")}: ${val('email')}\n\n${tx("Enviar a:","Ship to:")}\n${address()}`;
  $('order').innerHTML=!sel.length?'':`<p><a class="btn" id="send" target="_blank" rel="noopener" href="https://wa.me/${WHATSAPP}">${tx("Pedir por WhatsApp","Order on WhatsApp")}</a></p>`;
  try{localStorage.setItem('bag',JSON.stringify(bag))}catch{}
 }
 const fields=[...document.querySelectorAll('#mail input')]; // kept only in this tab, so a reload does not lose them
 try{fields.forEach(i=>i.value=sessionStorage.getItem(i.id)??i.value)}catch{}
-fields.forEach(i=>i.addEventListener('input',()=>{$('err').textContent='';i.removeAttribute('aria-invalid');try{sessionStorage.setItem(i.id,i.value)}catch{}}));
+fields.forEach(i=>i.addEventListener('input',()=>{$('err').textContent='';i.removeAttribute('aria-invalid');if(i.id=='a-pais')shipping();try{sessionStorage.setItem(i.id,i.value)}catch{}}));
 document.addEventListener('click',e=>{if(e.target.closest('#send'))return send(e);const b=e.target.closest('button');if(!b||photoTap(b))return;const{add,del}=b.dataset;
  if(add){bag[add]=1;draw()}else if(del){delete bag[del];draw()}
- else if(b.id=="open")$('bag').showModal();else if(b.id=="close")$('bag').close();else if(b.id=="lang"){lang=tx("en","es");draw()}});
+ else if(b.id=="open")$('bag').showModal();else if(b.id=="close")$('bag').close();else if(b.id=="cur"){wantUsd=!wantUsd;try{localStorage.setItem("moneda",wantUsd?"usd":"mxn")}catch{}draw()}
+ else if(b.id=="lang"){lang=tx("en","es");draw()}});
+if(DEMO)rate=DEMO.rate;else fetch('/api/cambio').then(r=>r.json()).then(d=>{rate=d.mxn||0;if(CATEGORIES.length)draw()}).catch(()=>{}); // without a rate, the button stays hidden
 (async()=>{
  try{
   const d=DEMO||await fetch("/api/piezas",{signal:AbortSignal.timeout(15000)}).then(r=>{if(!r.ok)throw Error(r.status);return r.json()});

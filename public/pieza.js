@@ -1,10 +1,12 @@
 // Shared by the shop and the admin page, so a preview looks exactly like the real listing.
 const WHATSAPP = "529676778386"; // 52 + 10 digits
-const FREE_SHIPPING = 4000;      // MXN: orders over this ship free
+const FREE_SHIPPING = 4000;      // MXN: orders over this ship free, within Mexico only
 
 let lang = "es";
 const $ = i => document.getElementById(i), tx = (es, en) => lang == "es" ? es : en;
-const money = v => "$" + v.toLocaleString("es-MX") + " MXN";
+let perUsd = 0; // pesos per dollar while prices are shown in dollars; 0 = pesos
+const pesos = v => "$" + v.toLocaleString("es-MX") + " MXN", dollars = (v, r) => "$" + Math.round(v / r).toLocaleString("en-US") + " USD";
+const money = v => perUsd ? "≈ " + dollars(v, perUsd) : pesos(v);
 const esc = t => String(t).replace(/[&<>"'`]/g, x => `&#${x.charCodeAt()};`);
 const cost = v => v ? money(v) : tx("Pregunta el precio", "Ask for the price");
 const shown = {}; // which photo is open on each listing
