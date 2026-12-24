@@ -8,7 +8,7 @@
  * Then run the function "conectar" once.
  */
 var SHEET = 'Inventario', LAST_ROW = 201, MAX_PHOTOS = 6, MAX_USERS = 2;
-var CATS = { Anillos: 'ANI', Collares: 'COL', Aretes: 'ARE', Pulseras: 'PUL' };
+var CATS = { Anillos: 'ANI', Collares: 'COL', Pulseras: 'PUL' };
 var ESTADOS = ['Disponible', 'Apartado', 'Vendido', 'Oculto'];
 var MENU = { keyboard: [['➕ Agregar pieza'], ['✅ Cambiar estado', '💲 Cambiar precio']], resize_keyboard: true, is_persistent: true };
 
