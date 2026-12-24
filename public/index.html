@@ -52,6 +52,9 @@ textarea{width:100%;height:130px;font:inherit;background:var(--bg);color:var(--i
 <script>
 // ---- Editar aquí / edit here ----
 const WHATSAPP = "529676778386"; // 52 + 10 digits
+// Google Sheet inventory: the long code in the sheet's link, between /d/ and /edit.
+// While this is empty, or if the sheet cannot be read, the PRODUCTS list below is used.
+const SHEET_ID = "";
 const CATEGORIES = [
  {id:"anillos",es:"Anillos",en:"Rings"},
  {id:"collares",es:"Collares",en:"Necklaces"},
@@ -59,9 +62,9 @@ const CATEGORIES = [
  {id:"pulseras",es:"Pulseras",en:"Bracelets"}
 ];
 // cat = a category id from the list above
-const PRODUCTS = [
+let PRODUCTS = [
  // photos = files in the fotos folder; price:0 shows "ask for the price"
- // SOLD: add sold:true, after the price, e.g. price:2500,sold:true. Delete the line to remove the piece.
+ // Without the sheet, mark a sale with status:"Vendido", (sold) or status:"Archivo", (sold section) after the price.
  {id:"anillo-1",cat:"anillos",photos:["1-1","1-2","1-3"],price:2500,es:["Anillo No. 1","Ámbar rojizo en plata, forma de gota redondeada."],en:["Ring No. 1","Reddish amber in silver, soft drop shape."]},
  {id:"anillo-2",cat:"anillos",photos:["2-1","2-2","2-3"],price:2000,es:["Anillo No. 2","Ámbar dorado en plata, forma redonda."],en:["Ring No. 2","Golden amber in silver, round shape."]},
  {id:"anillo-3",cat:"anillos",photos:["3-1","3-2"],price:3500,es:["Anillo No. 3","Ámbar oscuro en plata, óvalo grande con borde ondulado."],en:["Ring No. 3","Dark amber in silver, large oval with a scalloped edge."]},
@@ -83,16 +86,17 @@ const ES={};document.querySelectorAll('[data-t]').forEach(e=>ES[e.dataset.t]=e.t
 let lang="es",bag={};try{bag=JSON.parse(localStorage.getItem('bag'))||{}}catch{}
 const $=i=>document.getElementById(i),money=v=>"$"+v.toLocaleString('es-MX')+" MXN",tx=(es,en)=>lang=="es"?es:en;
 const shown={},cost=v=>v?money(v):tx("Pregunta el precio","Ask for the price"),src=n=>`fotos/${n}.jpg`;
-const can=p=>p.photos&&!p.sold; // samples and sold pieces cannot be ordered
+const st=p=>p.status||"Disponible",can=p=>p.photos&&st(p)=="Disponible"; // only available pieces can be ordered
+const label=p=>st(p)=="Apartado"?tx("Apartado","Reserved"):tx("Vendido","Sold");
 function buy(p){
  if(!p.photos)return`<strong>${tx("Próximamente","Coming soon")}</strong>`;
- if(p.sold)return`<strong>${tx("Vendido","Sold")}</strong>`;
+ if(!can(p))return`<strong>${label(p)}</strong>`;
  return`<strong>${cost(p.price)}</strong><button data-add="${p.id}" ${bag[p.id]?"disabled":""}>${bag[p.id]?tx("En tu bolsa","In your bag"):tx("Agregar","Add to bag")}</button>`;
 }
 function pic(p){
  if(!p.photos)return`<div class="ph"><svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="2.5" role="img" aria-label="${p[lang][0]}">${ART[p.art]}</svg><span class="tag">${tx("Ejemplo","Sample")}</span></div>`;
  const i=shown[p.id]||0;
- return`<div class="ph"><img src="${src(p.photos[i])}" alt="${p[lang][0]}: ${p[lang][1]}" width="1000" height="1000">${p.sold?`<span class="tag">${tx("Vendido","Sold")}</span>`:""}</div><div class="th">${p.photos.map((n,k)=>`<button data-ph="${p.id}" data-k="${k}" aria-pressed="${k==i}" aria-label="${tx("Foto","Photo")} ${k+1}"><img src="${src(n)}" alt="" width="1000" height="1000"></button>`).join('')}</div>`;
+ return`<div class="ph"><img src="${src(p.photos[i])}" alt="${p[lang][0]}: ${p[lang][1]}" width="1000" height="1000">${can(p)?"":`<span class="tag">${label(p)}</span>`}</div><div class="th">${p.photos.map((n,k)=>`<button data-ph="${p.id}" data-k="${k}" aria-pressed="${k==i}" aria-label="${tx("Foto","Photo")} ${k+1}"><img src="${src(n)}" alt="" width="1000" height="1000"></button>`).join('')}</div>`;
 }
 for(const i in bag)bag[i]=1; // one of each: every piece is unique
 let orderText;
@@ -106,9 +110,10 @@ function send(e){
 function draw(){
  document.documentElement.lang=lang;$('lang').textContent=tx("English","Español");
  document.querySelectorAll('[data-t]').forEach(e=>e.textContent=(lang=="es"?ES:EN)[e.dataset.t]);
- const cats=CATEGORIES.filter(c=>PRODUCTS.some(p=>p.cat==c.id));
+ const cats=CATEGORIES.filter(c=>PRODUCTS.some(p=>p.cat==c.id&&st(p)!="Archivo")),old=PRODUCTS.filter(p=>st(p)=="Archivo");
+ const card=p=>`<article class="item">${pic(p)}<div><h3>${p[lang][0]}</h3><p>${p[lang][1]}</p>${buy(p)}</div></article>`,sect=(id,name,list)=>`<section class="cat" id="${id}"><h2>${name}</h2><div class="grid">${list.map(card).join('')}</div></section>`;
  $('nav').innerHTML=cats.map(c=>`<a href="#${c.id}">${c[lang]}</a>`).join('')+`<a href="#sobre-mi">${tx("Sobre mí","About me")}</a>`;
- $('grid').innerHTML=cats.map(c=>`<section class="cat" id="${c.id}"><h2>${c[lang]}</h2><div class="grid">${PRODUCTS.filter(p=>p.cat==c.id).map(p=>`<article class="item">${pic(p)}<div><h3>${p[lang][0]}</h3><p>${p[lang][1]}</p>${buy(p)}</div></article>`).join('')}</div></section>`).join('');
+ $('grid').innerHTML=cats.map(c=>sect(c.id,c[lang],PRODUCTS.filter(p=>p.cat==c.id&&st(p)!="Archivo"))).join('')+(old.length?sect("vendidas",tx("Piezas vendidas","Sold pieces"),old):'');
  const sel=PRODUCTS.filter(p=>can(p)&&bag[p.id]),total=sel.reduce((s,p)=>s+p.price*bag[p.id],0);
  const sum=sel.every(p=>p.price)?money(total):(total?money(total)+" + ":"")+tx("precio por confirmar","price to confirm");
  $('n').textContent=sel.reduce((s,p)=>s+bag[p.id],0);
@@ -124,7 +129,39 @@ document.addEventListener('click',e=>{if(e.target.closest('#send'))return send(e
  if(ph){shown[ph]=+k;const p=PRODUCTS.find(p=>p.id==ph),c=b.closest('.item');c.querySelector('.ph img').src=src(p.photos[k]);c.querySelectorAll('.th button').forEach(t=>t.setAttribute('aria-pressed',t==b))}
  else if(add){bag[add]=1;draw()}else if(del){delete bag[del];draw()}
  else if(b.id=="open")$('bag').showModal();else if(b.id=="close")$('bag').close();else if(b.id=="lang"){lang=tx("en","es");draw()}});
-draw();
+// ---- Inventario en Google Sheets ----
+function csv(t){
+ const rows=[[]];let c='',q=false;
+ for(let i=0;i<t.length;i++){const x=t[i];
+  if(q){if(x=='"'){if(t[i+1]=='"'){c+=x;i++}else q=false}else c+=x}
+  else if(x=='"')q=true;
+  else if(x==','){rows.at(-1).push(c);c=''}
+  else if(x=='\n'){rows.at(-1).push(c);c='';rows.push([])}
+  else if(x!='\r')c+=x}
+ rows.at(-1).push(c);return rows;
+}
+const safe=t=>(t||'').trim().replace(/[<>"`]/g,''); // plain text only
+function fromSheet(text){
+ const list=[];
+ for(const x of csv(text).slice(1)){
+  const cat=CATEGORIES.find(c=>c.es.toLowerCase()==(x[1]||'').trim().toLowerCase()),status=(x[10]||'').trim();
+  const photos=(x[7]||'').split(',').map(n=>n.trim()).filter(n=>/^[\w-]+$/.test(n)),name=safe(x[2]);
+  if(!cat||!name||!photos.length||!["Disponible","Apartado","Vendido","Archivo"].includes(status))continue;
+  list.push({id:(x[0]||x[2]).trim().replace(/[^\w-]/g,'-'),cat:cat.id,photos,price:+(x[4]||'').replace(/[^\d.]/g,'')||0,status,es:[name,safe(x[3])],en:[safe(x[8])||name,safe(x[9])||safe(x[3])]});
+ }
+ return list;
+}
+async function start(){
+ if(SHEET_ID)try{
+  const r=await fetch(`https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&headers=1&sheet=Inventario&range=A1:K201`,{signal:AbortSignal.timeout(5000),cache:"no-store"});
+  const t=r.ok?await r.text():'';
+  if(!/^"?C.digo/.test(t))throw Error("unexpected sheet");
+  const list=fromSheet(t);
+  PRODUCTS=[...list,...PRODUCTS.filter(p=>!p.photos&&!list.some(q=>q.cat==p.cat))];
+ }catch(e){console.warn("Inventory sheet not loaded, using the built-in list:",e)}
+ draw();
+}
+start();
 </script>
 </body>
 </html>
